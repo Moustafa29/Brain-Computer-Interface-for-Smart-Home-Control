@@ -56,4 +56,3 @@ the two reviewers' comments. `master` is unchanged; everything is here.
 ## Still to come on this branch
 
 - Results of the headset session (`session/sessions/`, `session/report_*/`)
-- The revised manuscript and the point-by-point response letter

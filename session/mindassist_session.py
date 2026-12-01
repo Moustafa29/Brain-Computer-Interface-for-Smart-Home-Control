@@ -28,8 +28,8 @@ differences, both logged:
     the same blinks
 
 usage (Windows, ThinkGear Connector running, headset paired):
-  python mindassist_session.py --participant P01 --block detection --run 1 --gate corrected --com COM4
-  python mindassist_session.py --participant P01 --block task --gate off --com COM4
+  python mindassist_session.py --participant P01 --block detection --run 1 --gate corrected --com COM5
+  python mindassist_session.py --participant P01 --block task --gate off --com COM5
 test without hardware:
   python mindassist_session.py --participant TEST --block detection --simulate synthetic --com none --no-gui --trials 12
 """
@@ -92,16 +92,18 @@ CUE_TEXT = {
     "LOOK_LEFT": "LOOK LEFT",
     "LOOK_RIGHT": "LOOK RIGHT",
     "JAW": "CLENCH YOUR JAW",
+    "HEAD_TURN": "TURN YOUR HEAD\nleft, then back",
+    "TALK": "SAY YOUR NAME\nout loud",
     "DOOR": "OPEN THE DOOR\n(blink once)",
     "WINDOW": "OPEN THE WINDOW\n(blink twice)",
 }
 EXPECTED = {"SINGLE": "single", "DOUBLE": "double", "DOOR": "single", "WINDOW": "double"}
-CONFOUNDERS = ["FROWN", "EYEBROWS", "LOOK_LEFT", "LOOK_RIGHT", "JAW"]
+CONFOUNDERS = ["FROWN", "EYEBROWS", "LOOK_LEFT", "LOOK_RIGHT", "JAW", "HEAD_TURN", "TALK"]
 
 
 def build_schedule(block: str, run: int, trials: int | None, seed: int) -> list[str]:
     if block == "detection":
-        # per run: 10 single, 10 double, 10 rest, 4 of each confounder = 50
+        # per run: 10 single, 10 double, 10 rest, 4 of each confounder = 58
         per = {"SINGLE": 10, "DOUBLE": 10, "REST": 10, **{c: 4 for c in CONFOUNDERS}}
     elif block == "task":
         per = {"DOOR": 20, "WINDOW": 20}
@@ -670,7 +672,7 @@ def main():
     ap.add_argument("--run", type=int, default=1, help="detection block run number (1 or 2)")
     ap.add_argument("--gate", choices=["corrected", "deployed", "off"], default="corrected",
                     help="which gate drives the servos (all gates are logged regardless)")
-    ap.add_argument("--com", default="COM4", help="ESP32 serial port, or 'none'")
+    ap.add_argument("--com", default="COM5", help="ESP32 serial port, or 'none'")
     ap.add_argument("--model-dir", default=str(DEFAULT_MODEL_DIR))
     ap.add_argument("--out", default=str(HERE / "sessions"))
     ap.add_argument("--trials", type=int, default=None, help="cut the schedule (testing only)")

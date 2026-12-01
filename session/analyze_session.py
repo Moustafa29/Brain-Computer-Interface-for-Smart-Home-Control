@@ -32,7 +32,7 @@ from scipy.stats import binomtest
 
 INTERVAL, GATE = 1.0, 0.60
 WINDOW_START, WINDOW_END_AFTER_OFFSET = 0.10, 1.0   # a blink counts for a trial if it starts in this window
-CONFOUNDERS = ["FROWN", "EYEBROWS", "LOOK_LEFT", "LOOK_RIGHT", "JAW"]
+CONFOUNDERS = ["FROWN", "EYEBROWS", "LOOK_LEFT", "LOOK_RIGHT", "JAW", "HEAD_TURN", "TALK"]
 KIND_OF = {"SINGLE": "single", "DOOR": "single", "DOUBLE": "double", "WINDOW": "double"}
 
 
@@ -176,10 +176,13 @@ def latency(s):
     acks = acks[acks.line.astype(str).str.startswith("ACK") & ~acks.line.astype(str).str.contains("BLOCKED")].copy()
     acks["target"] = acks.line.str.split(":").str[1]
     out = {"write_after_last_blink_double": [], "write_after_blink_single": [], "ack_after_write": [],
-           "ack_after_last_blink_double": [], "ack_after_cue_onset": []}
+           "ack_after_last_blink_double": [], "ack_after_cue_onset": [], "write_after_cue_onset": []}
     for _, a in acts.iterrows():
         dt = a.t_serial_write - a.t_last_event
         out["write_after_last_blink_double" if a.kind == "double" else "write_after_blink_single"].append(dt)
+        c = cues[(cues.t_onset <= a.t_last_event) & (a.t_last_event <= cues.t_offset + WINDOW_END_AFTER_OFFSET)]
+        if len(c):
+            out["write_after_cue_onset"].append(a.t_serial_write - float(c.t_onset.iloc[0]))
         cand = acks[(acks.t >= a.t_serial_write) & (acks.target == a.target)]
         if len(cand):
             t_ack = float(cand.t.iloc[0])
@@ -295,6 +298,7 @@ def main():
         "ack_after_last_blink_double": "double blink: second blink packet -> ESP32 acknowledgment",
         "write_after_blink_single": "single blink: blink packet -> serial command (includes the 1 s wait)",
         "single_dispatch_mainpy_after_blink": "single blink dispatch, original main.py packet-driven loop (reconstructed)",
+        "write_after_cue_onset": "cue onset -> serial command (includes human reaction time)",
         "ack_after_cue_onset": "cue onset -> ESP32 acknowledgment (includes human reaction time)",
     }
     for k, lab in labels.items():

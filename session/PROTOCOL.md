@@ -34,6 +34,8 @@ R2-3 (a single-operator task pilot, gate on against gate off).
 3. **Upload the firmware.** `arduino\final_esp32.ino` on this branch already
    has the 4 acknowledgment lines (see `ESP32_PATCH.md`). Upload it from the
    Arduino IDE and check that `ACK:DOOR` appears in the Serial Monitor.
+   Use this full firmware, with the LCD and AHT21B connected, for every
+   recorded run, so the results come from the code in the repository.
 
 4. **Dry run, no hardware at all.** It opens the full-screen cue window with a
    simulated headset. Press SPACE to start, Esc to stop:
@@ -47,7 +49,7 @@ R2-3 (a single-operator task pilot, gate on against gate off).
    Delete the `sessions\TEST_*` folders afterwards.
 
 5. **Check the COM port** of the ESP32 in Windows Device Manager (Ports). The
-   commands below use `COM4`; change it if yours differs.
+   commands below use `COM5`; change it if yours differs.
 
 ---
 
@@ -70,15 +72,15 @@ trials. Press SPACE to start each run.
 
 | # | Command | Time |
 |---|---|---|
-| 1 | `python mindassist_session.py --participant P01 --block detection --run 1 --gate corrected --com COM4` | ~6 min |
+| 1 | `python mindassist_session.py --participant P01 --block detection --run 1 --gate corrected --com COM5` | ~7 min |
 |   | *break, 2-3 minutes, headset stays on* | |
-| 2 | `python mindassist_session.py --participant P01 --block detection --run 2 --gate corrected --com COM4` | ~6 min |
+| 2 | `python mindassist_session.py --participant P01 --block detection --run 2 --gate corrected --com COM5` | ~7 min |
 |   | *break* | |
-| 3 | `python mindassist_session.py --participant P01 --block task --gate off --com COM4` | ~6 min |
-| 4 | `python mindassist_session.py --participant P01 --block task --gate corrected --com COM4` | ~6 min |
+| 3 | `python mindassist_session.py --participant P01 --block task --gate off --com COM5` | ~6 min |
+| 4 | `python mindassist_session.py --participant P01 --block task --gate corrected --com COM5` | ~6 min |
 |   | *break* | |
-| 5 | `python mindassist_session.py --participant P01 --block task --gate corrected --com COM4` | ~6 min |
-| 6 | `python mindassist_session.py --participant P01 --block task --gate off --com COM4` | ~6 min |
+| 5 | `python mindassist_session.py --participant P01 --block task --gate corrected --com COM5` | ~6 min |
+| 6 | `python mindassist_session.py --participant P01 --block task --gate off --com COM5` | ~6 min |
 
 Runs 3-6 alternate off / on / on / off so that tiredness affects both gate
 settings equally.
@@ -98,6 +100,8 @@ The screen shows "+" for one second, then the cue for three seconds.
 | RAISE YOUR EYEBROWS | raise them once, no blink |
 | LOOK LEFT / LOOK RIGHT | move your eyes, not your head, then back |
 | CLENCH YOUR JAW | clench once, then relax |
+| TURN YOUR HEAD | turn your head to the left, then back, no blink |
+| SAY YOUR NAME | say your name out loud once, no blink |
 | OPEN THE DOOR | blink once |
 | OPEN THE WINDOW | blink twice |
 
