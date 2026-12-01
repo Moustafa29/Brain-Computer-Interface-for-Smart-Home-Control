@@ -167,7 +167,16 @@ def describe(x):
 # ------------------------------------------------------------------ sessions
 def load(d: Path):
     s = {k: pd.read_csv(d / f"{k}.csv") for k in ("cues", "events", "packets", "actions", "acks")}
+    lg = d / "legacy.csv"
+    if lg.exists():  # original-main.py model outputs, scored after the run
+        leg = pd.read_csv(lg).set_index("event_id")
+        ev = s["events"].set_index("event_id")
+        for c in leg.columns:
+            ev[c] = leg[c].reindex(ev.index)
+        s["events"] = ev.reset_index()
     s["meta"] = json.loads((d / "meta.json").read_text())
+    t = d / "tiredness.json"
+    s["tired"] = json.loads(t.read_text()) if t.exists() else None
     s["dir"] = d
     return s
 
@@ -283,6 +292,15 @@ def main():
         js[block] = js_block
 
     # ---- validation: offline replay must reproduce what the live run sent
+    md += ["## Runs and self-rated tiredness", "",
+           "| run | gate | trials completed | tiredness (1 = not at all, 5 = very) |", "|---|---|---|---|"]
+    for s in sessions:
+        t = s["tired"] or {}
+        done = t.get("trials_completed", len(s["cues"]))
+        md.append(f"| {s['dir'].name} | {s['meta']['gate']} | {done}/{len(s['meta']['schedule'])} | "
+                  f"{t.get('tiredness_1to5', 'not asked')} |")
+    md.append("")
+    js["tiredness"] = {s["dir"].name: (s["tired"] or {}).get("tiredness_1to5") for s in sessions}
     md += ["## Replay check", ""]
     gate_paths = {"off": "rule (no gate)", "deployed": "rule + deployed gate 0.60",
                   "corrected": "rule + corrected gate 0.60"}

@@ -372,6 +372,18 @@ class Controller:
         self.last_bp = {}
         self.event_id = 0
         self.last_action = ""
+        self.legacy_bufs = []
+
+    def finish_legacy(self, path):
+        """Model output on the original main.py's inputs, for every blink event; computed after the run."""
+        if self.model is None or not self.legacy_bufs:
+            return
+        print(f"scoring {len(self.legacy_bufs)} blink events with the original main.py inputs (log only) ...",
+              flush=True)
+        log = CsvLog(path, ["event_id", "legacy_p_noblink", "legacy_p_single", "legacy_p_double"])
+        for eid, buf in self.legacy_bufs:
+            log.row(eid, *[f"{v:.4f}" for v in self.model.predict(buf)])
+        log.close()
 
     # features ---------------------------------------------------------------
     BANDS = ["delta", "theta", "lowAlpha", "highAlpha", "lowBeta", "highBeta", "lowGamma", "highGamma"]
@@ -462,7 +474,9 @@ class Controller:
                 decision = "below_threshold"
 
             if self.model is not None and rule_pass:
-                p_leg = self.model.predict(self.buf_legacy)  # after the decision: logged only
+                # the original main.py's inputs are scored after the run (finish_legacy), so this
+                # logged-only prediction never delays the next packet
+                self.legacy_bufs.append((self.event_id, self.buf_legacy.copy()))
             self.logs["events"].row(
                 self.event_id, f"{t:.4f}", raw, f"{smoothed:.2f}", int(rule_pass), f"{c_dep:.2f}", f"{c_cor:.2f}",
                 self.gate_mode, decision, *[f"{v:.4f}" for v in p_fix], f"{m_ms:.1f}",
@@ -662,6 +676,7 @@ class Session:
         self.esp.close()
         for l in self.logs.values():
             l.close()
+        self.ctl.finish_legacy(self.out / "legacy.csv")
         print(f"\nsaved to {self.out}", flush=True)
 
 
@@ -693,6 +708,26 @@ def main():
         pass
     finally:
         s.close()
+    ask_tiredness(s.out, args)
+
+
+def ask_tiredness(out: Path, args):
+    """Self-rated tiredness after each real run (reviewer comment R2-3: user fatigue)."""
+    if args.simulate or args.autostart or not sys.stdin.isatty():
+        return
+    cues_done = max(0, sum(1 for _ in open(out / "cues.csv", encoding="utf-8")) - 1)
+    while True:
+        try:
+            v = input("\nHow tired are you now? 1 = not at all, 5 = very tired. Type 1-5 and press Enter: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            return
+        if v in ("1", "2", "3", "4", "5"):
+            break
+    (out / "tiredness.json").write_text(json.dumps(
+        {"tiredness_1to5": int(v), "trials_completed": cues_done,
+         "trials_scheduled": len(json.loads((out / "meta.json").read_text())["schedule"]),
+         "asked": datetime.now().isoformat(timespec="seconds")}, indent=2))
+    print("saved.", flush=True)
 
 
 if __name__ == "__main__":
