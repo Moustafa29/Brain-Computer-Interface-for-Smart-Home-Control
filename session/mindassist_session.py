@@ -357,8 +357,11 @@ class BlinkModel:
 class Controller:
     THRESHOLD, MIN_STRENGTH, DOUBLE_INTERVAL, GATE = 60, 60, 1.0, 0.60
 
-    def __init__(self, gate_mode, model, esp, logs, deployed_gate, corrected_gate):
+    VETO_P = 0.5  # model veto: drop the blink when the CNN-BiLSTM gives p(no blink) >= 0.5
+
+    def __init__(self, gate_mode, model, esp, logs, deployed_gate, corrected_gate, veto="none"):
         self.gate_mode, self.model, self.esp, self.logs = gate_mode, model, esp, logs
+        self.veto = veto
         self.g_dep, self.g_cor = deployed_gate, corrected_gate
         self.hist = deque(maxlen=5)
         self.pending = None
@@ -460,6 +463,8 @@ class Controller:
                 conf = {"deployed": c_dep, "corrected": c_cor, "off": 1.0}[self.gate_mode]
                 if conf < self.GATE:
                     decision = "gate_rejected"
+                elif self.veto == "model" and p_fix[0] >= self.VETO_P:
+                    decision = "model_vetoed"
                 elif self.pending and t - self.pending["t"] <= self.DOUBLE_INTERVAL:
                     first, self.pending = self.pending, None
                     self._fire("double", [first, ev], "pair")
@@ -493,7 +498,7 @@ class Session:
     def __init__(self, args):
         self.args = args
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        name = f"{args.participant}_{args.block}{'_run' + str(args.run) if args.block == 'detection' else ''}_{args.gate}_{stamp}"
+        name = f"{args.participant}_{args.block}{'_run' + str(args.run) if args.block == 'detection' else ''}_{args.gate}{'_veto' if args.veto == 'model' else ''}_{stamp}"
         self.out = Path(args.out) / name
         self.out.mkdir(parents=True, exist_ok=True)
         self.stop = threading.Event()
@@ -529,7 +534,9 @@ class Session:
             print(f"opening {a.com} (the ESP32 restarts; ~3 s) ...", flush=True)
             esp = ESP32(a.com, self.logs["acks"], self.stop)
         self.esp = esp
-        self.ctl = Controller(a.gate, model, esp, self.logs, deployed, corrected)
+        if a.veto == "model" and model is None:
+            raise SystemExit("--veto model needs the CNN-BiLSTM model (do not use --no-model)")
+        self.ctl = Controller(a.gate, model, esp, self.logs, deployed, corrected, veto=a.veto)
         if a.simulate == "synthetic":
             src = SyntheticSource(self.q, self.stop, self.cues)
         elif a.simulate:
@@ -538,7 +545,7 @@ class Session:
             src = ThinkGearSource(self.q, self.stop)
         src.start()
         threading.Thread(target=self._consume, daemon=True).start()
-        meta = {"participant": a.participant, "block": a.block, "run": a.run, "gate": a.gate,
+        meta = {"participant": a.participant, "block": a.block, "run": a.run, "gate": a.gate, "veto": a.veto,
                 "started": datetime.now().isoformat(timespec="seconds"), "simulate": a.simulate,
                 "schedule": self.schedule, "fixation_s": FIXATION_S,
                 "cue_s": CUE_S if a.block == "detection" else TASK_CUE_S,
@@ -687,6 +694,8 @@ def main():
     ap.add_argument("--run", type=int, default=1, help="detection block run number (1 or 2)")
     ap.add_argument("--gate", choices=["corrected", "deployed", "off"], default="corrected",
                     help="which gate drives the servos (all gates are logged regardless)")
+    ap.add_argument("--veto", choices=["none", "model"], default="none",
+                    help="'model': the CNN-BiLSTM must also confirm each blink before a servo moves")
     ap.add_argument("--com", default="COM5", help="ESP32 serial port, or 'none'")
     ap.add_argument("--model-dir", default=str(DEFAULT_MODEL_DIR))
     ap.add_argument("--out", default=str(HERE / "sessions"))

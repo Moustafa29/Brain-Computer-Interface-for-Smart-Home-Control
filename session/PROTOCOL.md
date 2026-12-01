@@ -122,3 +122,30 @@ Then zip the whole `sessions` folder and `report_P01` and send them to me.
 
 The session folders hold only a participant code (P01), timestamps and
 headset values. No names.
+
+---
+
+## F. Pilot, then final session (decided before any real data)
+
+The first full session (P01, runs 1-6 above) is the **pilot**. Every run logs the
+CNN-BiLSTM's output for every blink, so the report scores the model veto
+("rule + corrected gate + model veto") on the same trials without changing what
+drove the servos.
+
+**Decision rule for the model veto**, fixed on 1 December 2026 before the pilot:
+the veto becomes part of the deployed system only if, pooled over the pilot's
+two detection runs, it
+
+1. lowers false activations (REST + facial movements + unprompted actions), and
+2. lowers neither the single-blink nor the double-blink hit rate by more than 5
+   percentage points,
+
+compared with "rule + corrected gate 0.60". Otherwise the deployed system stays
+as it is.
+
+If the veto is adopted, `blink_control/main.py` gets the same veto, the system
+is frozen and pushed, and the **final session** repeats runs 1-6 with
+`--veto model` added to every command (for runs 3 and 6 the gate stays `off`,
+so the crossover compares gate off and on with the veto in both). Only the
+final session's results are reported as the evaluation; the pilot is reported
+as the pilot.

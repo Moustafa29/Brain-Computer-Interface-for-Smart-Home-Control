@@ -165,6 +165,11 @@ def describe(x):
 
 
 # ------------------------------------------------------------------ sessions
+def mode(meta):
+    """What drove the servos live: the gate, plus the CNN-BiLSTM veto if it was on."""
+    return meta["gate"] + (" + model veto" if meta.get("veto", "none") == "model" else "")
+
+
 def load(d: Path):
     s = {k: pd.read_csv(d / f"{k}.csv") for k in ("cues", "events", "packets", "actions", "acks")}
     lg = d / "legacy.csv"
@@ -276,7 +281,7 @@ def main():
         if block == "task":
             md += ["Live gate setting per task session (what actually drove the servos):", ""]
             for s in group:
-                g = s["meta"]["gate"]
+                g = mode(s["meta"])
                 dur = (s["cues"].t_offset.max() - s["cues"].t_fixation.min()) / 60
                 ev = s["events"].set_index("event_id")
                 live = []
@@ -297,15 +302,16 @@ def main():
     for s in sessions:
         t = s["tired"] or {}
         done = t.get("trials_completed", len(s["cues"]))
-        md.append(f"| {s['dir'].name} | {s['meta']['gate']} | {done}/{len(s['meta']['schedule'])} | "
+        md.append(f"| {s['dir'].name} | {mode(s['meta'])} | {done}/{len(s['meta']['schedule'])} | "
                   f"{t.get('tiredness_1to5', 'not asked')} |")
     md.append("")
     js["tiredness"] = {s["dir"].name: (s["tired"] or {}).get("tiredness_1to5") for s in sessions}
     md += ["## Replay check", ""]
-    gate_paths = {"off": "rule (no gate)", "deployed": "rule + deployed gate 0.60",
-                  "corrected": "rule + corrected gate 0.60"}
+    gate_paths = {("off", "none"): "rule (no gate)", ("deployed", "none"): "rule + deployed gate 0.60",
+                  ("corrected", "none"): "rule + corrected gate 0.60", ("off", "model"): "rule + model veto",
+                  ("corrected", "model"): "rule + corrected gate + model veto"}
     for s in sessions:
-        kw = paths(s["events"])[gate_paths[s["meta"]["gate"]]]
+        kw = paths(s["events"])[gate_paths[(s["meta"]["gate"], s["meta"].get("veto", "none"))]]
         rep = {(a["kind"], a["ids"][0]) for a in replay(s["events"], **kw)}
         live = {(r.kind, int(str(r.event_ids).split(";")[0])) for _, r in s["actions"].iterrows()}
         md.append(f"- {s['dir'].name}: live actions {len(live)}, replayed {len(rep)}, identical: "
