@@ -23,6 +23,7 @@ usage: python analyze_session.py <session_dir> [<session_dir> ...] --out report_
 from __future__ import annotations
 
 import argparse
+import glob
 import json
 from pathlib import Path
 
@@ -205,7 +206,14 @@ def main():
     ap.add_argument("--out", default="report")
     a = ap.parse_args()
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
-    sessions = [load(Path(p)) for p in a.sessions]
+    # Windows Command Prompt does not expand wildcards, so expand them here
+    dirs = []
+    for p in a.sessions:
+        hits = sorted(glob.glob(p)) if any(ch in p for ch in "*?[") else [p]
+        if not hits:
+            raise SystemExit(f"no session folder matches {p}")
+        dirs += [h for h in hits if Path(h).is_dir()]
+    sessions = [load(Path(p)) for p in dirs]
     md, js = ["# MindAssist revision session report", ""], {"sessions": []}
     md += ["Ground truth is the cue shown on screen, logged independently of the headset's blink detector.",
            f"A blink counts for a trial if it starts between {WINDOW_START:.2f} s after cue onset and "
