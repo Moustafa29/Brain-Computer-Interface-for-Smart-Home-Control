@@ -218,12 +218,14 @@ runs** (`pilot/P01_*`), with the cue as the label, and frozen (weights,
 preprocessing and decision threshold committed) **before P02's session data is
 opened**.
 
-It is then evaluated on **all of P02's runs**, replaying the logged packets,
-against "rule + corrected gate 0.60" with the 2.5 s window on the same trials.
+It is then evaluated on **all runs of every participant recorded after the
+pilot** (P02, P03, ...; amended 3 December 2026 at 21:12, still before any of
+their data was opened), pooled, replaying the logged packets, against "rule +
+corrected gate 0.60" with the 2.5 s window on the same trials.
 
 **Decision rule.** The cue-trained model becomes the deployed single/double
 decision (threshold rule detects the blink, the CNN-BiLSTM decides its type,
-the fuzzy gate confirms) only if, on P02, it
+the fuzzy gate confirms) only if, on these participants pooled, it
 
 1. has a higher share of all trials correct,
 2. has no more false activations (REST + facial movements + unprompted), and
