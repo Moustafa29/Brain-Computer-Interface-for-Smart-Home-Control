@@ -48,6 +48,21 @@
 
   int lastPwm = 0; // Fan PWM
 
+  // ==== Door/window servos (non-blocking) ====
+  // Each servo opens, stays open for servoOpenTime, then closes, while the
+  // loop keeps reading commands, so a command never waits for another one.
+  // LCD writes are held back while a servo moves and for servoSettleTime
+  // after it stops: writing the I2C LCD during servo motion took seconds.
+  const unsigned long servoOpenTime = 1500;   // open time, as before
+  const unsigned long servoSettleTime = 800;  // quiet time after closing, as before
+  bool doorOpen = false, windowOpen = false;
+  unsigned long doorOpenedAt = 0, windowOpenedAt = 0, lastServoMove = 0;
+  String pendingL1 = "", pendingL2 = "";
+  bool lcdPending = false;
+
+  // Set to 1 to print how long each LCD update takes (Serial Monitor test only)
+  #define DEBUG_LCD_TIMING 0
+
   // ==== State Flags ====
   enum SystemState { NORMAL, GAS_ALERT, FLAME_ALERT, SAFE_DISPLAY };
   SystemState currentState = NORMAL;
@@ -58,11 +73,33 @@
     static String prevL2 = "";
     String l1(line1), l2(line2);
     if (l1 != prevL1 || l2 != prevL2) {
+  #if DEBUG_LCD_TIMING
+      unsigned long t0 = millis();
+  #endif
       lcd.clear();
       lcd.setCursor(0, 0); lcd.print(l1);
       lcd.setCursor(0, 1); lcd.print(l2);
       prevL1 = l1;
       prevL2 = l2;
+  #if DEBUG_LCD_TIMING
+      Serial.print("LCDMS:"); Serial.println(millis() - t0);
+  #endif
+    }
+  }
+
+  // True when no servo is moving and none moved in the last servoSettleTime
+  bool servosStill() {
+    return !doorOpen && !windowOpen && (millis() - lastServoMove > servoSettleTime);
+  }
+
+  // LCD message for door/window/fan: shown now if the servos are still,
+  // otherwise held and shown (latest one only) once they are
+  void showWhenStill(const char* line1, const char* line2 = "") {
+    if (servosStill()) {
+      showOnLCD(line1, line2);
+      lcdPending = false;
+    } else {
+      pendingL1 = line1; pendingL2 = line2; lcdPending = true;
     }
   }
 
@@ -101,6 +138,7 @@
 
   void loop() {
     handleEEG();        // All BCI control (DOOR, WINDOW, FAN)
+    handleServos();     // Closes door/window when their open time is over
     handleKeypad();     // Keypad password
     handleSensors();    // Flame/gas/alerts
     handleStateDisplay(); // LCD, buzzer, temp/hum
@@ -126,7 +164,7 @@
             int pwmValue = eegBuffer.substring(idx + 1).toInt();
             pwmValue = constrain(pwmValue, 0, 255);
             lastPwm = pwmValue;
-            showOnLCD("Fan PWM:", String(lastPwm).c_str());
+            showWhenStill("Fan PWM:", String(lastPwm).c_str());
             lastLCDUpdate = millis();
           }
         }
@@ -138,27 +176,41 @@
   }
 
   // === 2. Door/Window Control via Serial Commands (for EEG) ===
+  // A command while that servo is already open keeps it open for another
+  // servoOpenTime. Closing happens in handleServos().
   void openDoorByAngle(int angle) {
     if (currentState != NORMAL) { Serial.println("ACK:DOOR:BLOCKED"); return; } // Don't open during alert
-    showOnLCD("Door Opened (EEG)");
+    showWhenStill("Door Opened (EEG)");
     doorServo.write(angle);
     Serial.println("ACK:DOOR");  // lets the laptop timestamp the servo command
-    delay(1500);
-    doorServo.write(0);
-    showOnLCD("Door Closed");
-    delay(800);
-    showOnLCD("Temp:","--C  Hum: --%");
+    doorOpen = true; doorOpenedAt = millis(); lastServoMove = doorOpenedAt;
   }
   void openWindowByAngle(int angle) {
     if (currentState != NORMAL) { Serial.println("ACK:WINDOW:BLOCKED"); return; }
-    showOnLCD("Window Opened (EEG)");
+    showWhenStill("Window Opened (EEG)");
     windowServo.write(angle);
     Serial.println("ACK:WINDOW");  // lets the laptop timestamp the servo command
-    delay(1500);
-    windowServo.write(0);
-    showOnLCD("Window Closed");
-    delay(800);
-    showOnLCD("Temp:","--C  Hum: --%");
+    windowOpen = true; windowOpenedAt = millis(); lastServoMove = windowOpenedAt;
+  }
+
+  void handleServos() {
+    unsigned long now = millis();
+    if (doorOpen && now - doorOpenedAt >= servoOpenTime) {
+      doorServo.write(0);
+      doorOpen = false; lastServoMove = now;
+      showWhenStill("Door Closed");
+    }
+    if (windowOpen && now - windowOpenedAt >= servoOpenTime) {
+      windowServo.write(0);
+      windowOpen = false; lastServoMove = now;
+      showWhenStill("Window Closed");
+    }
+    // Held LCD message: show it once the servos are still
+    if (lcdPending && servosStill()) {
+      lcdPending = false;
+      showOnLCD(pendingL1.c_str(), pendingL2.c_str());
+      lastLCDUpdate = now;  // temperature returns lcdInterval later, as after "Door Closed" before
+    }
   }
 
   // === 3. Keypad Logic (open door with correct password) ===
@@ -258,7 +310,8 @@
     }
 
     // Update temp/humidity on LCD every lcdInterval when normal
-    if (currentState == NORMAL && (now - lastLCDUpdate > lcdInterval)) {
+    // (not while a door/window servo moves or a held message waits)
+    if (currentState == NORMAL && servosStill() && !lcdPending && (now - lastLCDUpdate > lcdInterval)) {
       sensors_event_t humidity, temp;
       aht.getEvent(&humidity, &temp);
       char buf1[17], buf2[17];
