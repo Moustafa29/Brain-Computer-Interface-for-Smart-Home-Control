@@ -205,3 +205,32 @@ python analyze_session.py sessions\P01_* --out report_P01_final
 
 Only the final session's results are reported as the evaluation; the pilot is
 reported as the pilot, with the changes above.
+
+---
+
+## H. Cue-trained CNN-BiLSTM, tested on a new participant (fixed 3 December 2026, before any P02 data)
+
+The repository's CNN-BiLSTM was trained on labels made by the headset's own
+threshold-and-timing rule, so it can at best copy that rule. The pilot gives
+labels that do not come from the headset: the cue on screen. A CNN-BiLSTM
+blink-type classifier (single / double / none) is trained **only on P01's pilot
+runs** (`pilot/P01_*`), with the cue as the label, and frozen (weights,
+preprocessing and decision threshold committed) **before P02's session data is
+opened**.
+
+It is then evaluated on **all of P02's runs**, replaying the logged packets,
+against "rule + corrected gate 0.60" with the 2.5 s window on the same trials.
+
+**Decision rule.** The cue-trained model becomes the deployed single/double
+decision (threshold rule detects the blink, the CNN-BiLSTM decides its type,
+the fuzzy gate confirms) only if, on P02, it
+
+1. has a higher share of all trials correct,
+2. has no more false activations (REST + facial movements + unprompted), and
+3. lowers neither the single-blink nor the double-blink hit rate by more than
+   5 percentage points.
+
+Otherwise the deployed system stays as in section G and the result is reported
+as a negative finding. If adopted, `blink_control/main.py` uses the frozen
+model and a live confirmation session is run with it before it is described as
+the deployed system.
