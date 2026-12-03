@@ -53,27 +53,27 @@ def fmt(k, n):
 
 
 # ------------------------------------------------------------ decision replay
-def replay(ev: pd.DataFrame, accept, kind_from_model=False, packet_times=None):
+def replay(ev: pd.DataFrame, accept, kind_from_model=False, packet_times=None, interval=INTERVAL):
     """Re-run main.py's pairing logic on logged events. Returns a list of
     actions {t_blink, t_dispatch, kind, ids}. accept(row) -> bool is the gate."""
     actions, pending = [], None
 
     def dispatch_single(p):
-        t_d = p["t"] + INTERVAL
+        t_d = p["t"] + interval
         if packet_times is not None:  # original main.py: only checked when the next packet arrives
             later = packet_times[packet_times > t_d]
             t_d = float(later[0]) if len(later) else t_d
         return t_d
 
     for _, r in ev[ev.rule_pass == 1].sort_values("t").iterrows():
-        if pending is not None and r.t - pending["t"] > INTERVAL:
+        if pending is not None and r.t - pending["t"] > interval:
             actions.append({"t_blink": pending["t"], "t_dispatch": dispatch_single(pending), "kind": "single",
                             "ids": [pending["id"]], "p_double": pending["p_double"], "p_single": pending["p_single"]})
             pending = None
         if not accept(r):
             continue
         rec = {"t": r.t, "id": int(r.event_id), "p_single": r.p_single, "p_double": r.p_double}
-        if pending is not None and r.t - pending["t"] <= INTERVAL:
+        if pending is not None and r.t - pending["t"] <= interval:
             actions.append({"t_blink": pending["t"], "t_dispatch": r.t, "kind": "double",
                             "ids": [pending["id"], rec["id"]], "p_double": r.p_double, "p_single": r.p_single})
             pending = None
@@ -165,6 +165,11 @@ def describe(x):
 
 
 # ------------------------------------------------------------------ sessions
+def win(s):
+    """Double-blink window the run used (runs before it was recorded used 1.0 s)."""
+    return float(s["meta"].get("double_window", 1.0))
+
+
 def mode(meta):
     """What drove the servos live: the gate, plus the CNN-BiLSTM veto if it was on."""
     return meta["gate"] + (" + model veto" if meta.get("veto", "none") == "model" else "")
@@ -210,7 +215,7 @@ def latency(s):
     # the original main.py's packet-driven single dispatch, reconstructed
     pk = s["packets"].t.values
     out["single_dispatch_mainpy_after_blink"] = [
-        a["t_dispatch"] - a["t_blink"] for a in replay(ev, lambda r: True, packet_times=pk) if a["kind"] == "single"]
+        a["t_dispatch"] - a["t_blink"] for a in replay(ev, lambda r: True, packet_times=pk, interval=win(s)) if a["kind"] == "single"]
     return out
 
 
@@ -244,7 +249,7 @@ def main():
         for s in group:
             dur = (s["cues"].t_offset.max() - s["cues"].t_fixation.min()) / 60
             for name, kw in paths(s["events"]).items():
-                df, un, _ = score(s["cues"], replay(s["events"], **kw), dur)
+                df, un, _ = score(s["cues"], replay(s["events"], **kw, interval=win(s)), dur)
                 df["session"] = s["dir"].name
                 p = pooled.setdefault(name, {"df": [], "unprompted": 0, "minutes": 0.0})
                 p["df"].append(df); p["unprompted"] += un; p["minutes"] += dur
@@ -297,12 +302,28 @@ def main():
         js[block] = js_block
 
     # ---- validation: offline replay must reproduce what the live run sent
+    # ---- safety block: flame held at the sensor, every command must be refused
+    safety = [s for s in sessions if s["meta"]["block"] == "safety"]
+    if safety:
+        md += ["## Safety block (flame at the sensor for the whole run)", "",
+               "| run | commands sent | refused (BLOCKED) | servo moved |", "|---|---|---|---|"]
+        js["safety"] = {}
+        for s in safety:
+            lines = s["acks"].line.astype(str)
+            sent = len(s["actions"])
+            refused = int(lines.str.contains("BLOCKED").sum())
+            moved = int((lines.str.startswith("ACK") & ~lines.str.contains("BLOCKED")).sum())
+            md.append(f"| {s['dir'].name} | {sent} | {refused} | {moved} |")
+            js["safety"][s["dir"].name] = {"sent": sent, "refused": refused, "moved": moved}
+        md.append("")
+
     md += ["## Runs and self-rated tiredness", "",
-           "| run | gate | trials completed | tiredness (1 = not at all, 5 = very) |", "|---|---|---|---|"]
+           "| run | gate | double-blink window | trials completed | tiredness (1 = not at all, 5 = very) |",
+           "|---|---|---|---|---|"]
     for s in sessions:
         t = s["tired"] or {}
         done = t.get("trials_completed", len(s["cues"]))
-        md.append(f"| {s['dir'].name} | {mode(s['meta'])} | {done}/{len(s['meta']['schedule'])} | "
+        md.append(f"| {s['dir'].name} | {mode(s['meta'])} | {win(s):.1f} s | {done}/{len(s['meta']['schedule'])} | "
                   f"{t.get('tiredness_1to5', 'not asked')} |")
     md.append("")
     js["tiredness"] = {s["dir"].name: (s["tired"] or {}).get("tiredness_1to5") for s in sessions}
@@ -312,7 +333,7 @@ def main():
                   ("corrected", "model"): "rule + corrected gate + model veto"}
     for s in sessions:
         kw = paths(s["events"])[gate_paths[(s["meta"]["gate"], s["meta"].get("veto", "none"))]]
-        rep = {(a["kind"], a["ids"][0]) for a in replay(s["events"], **kw)}
+        rep = {(a["kind"], a["ids"][0]) for a in replay(s["events"], **kw, interval=win(s))}
         live = {(r.kind, int(str(r.event_ids).split(";")[0])) for _, r in s["actions"].iterrows()}
         md.append(f"- {s['dir'].name}: live actions {len(live)}, replayed {len(rep)}, identical: "
                   f"{'yes' if rep == live else 'NO - ' + str(sorted(rep ^ live)[:5])}")
@@ -328,7 +349,7 @@ def main():
         "write_after_last_blink_double": "double blink: second blink packet -> serial command",
         "ack_after_write": "serial command -> ESP32 acknowledgment",
         "ack_after_last_blink_double": "double blink: second blink packet -> ESP32 acknowledgment",
-        "write_after_blink_single": "single blink: blink packet -> serial command (includes the 1 s wait)",
+        "write_after_blink_single": "single blink: blink packet -> serial command (includes the double-blink wait)",
         "single_dispatch_mainpy_after_blink": "single blink dispatch, original main.py packet-driven loop (reconstructed)",
         "write_after_cue_onset": "cue onset -> serial command (includes human reaction time)",
         "ack_after_cue_onset": "cue onset -> ESP32 acknowledgment (includes human reaction time)",

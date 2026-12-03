@@ -37,7 +37,10 @@ class BlinkDetector:
         time.sleep(1)
 
         self.blink_threshold = 60
-        self.double_blink_interval = 1.0
+        # Longest gap between the two blinks of a double blink. 2.5 s was set
+        # from the pilot session (session/PROTOCOL.md, section G); a single
+        # blink is dispatched when this window has passed.
+        self.double_blink_interval = 2.5
         self.min_blink_strength = 60
         # Minimum fuzzy confidence for a blink to count as intentional. Below
         # this the event is treated as noise and no servo command is sent.
@@ -80,8 +83,8 @@ class BlinkDetector:
             while True:
                 # Dispatch a pending single blink once the double-blink window
                 # has passed. _read_line() returns within 20 ms even when no
-                # packet arrives, so this fires ~1.0 s after the blink rather
-                # than whenever the next packet happens to come (up to ~2 s).
+                # packet arrives, so this fires one window after the blink
+                # rather than whenever the next packet happens to come.
                 if self.pending_blink:
                     elapsed = time.time() - self.pending_blink['time']
                     if elapsed > self.double_blink_interval:

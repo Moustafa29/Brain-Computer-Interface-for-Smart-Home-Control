@@ -107,6 +107,8 @@ def build_schedule(block: str, run: int, trials: int | None, seed: int) -> list[
         per = {"SINGLE": 10, "DOUBLE": 10, "REST": 10, **{c: 4 for c in CONFOUNDERS}}
     elif block == "task":
         per = {"DOOR": 20, "WINDOW": 20}
+    elif block == "safety":  # flame held at the sensor for the whole run: every command must be refused
+        per = {"DOOR": 5, "WINDOW": 5}
     else:
         raise ValueError(block)
     items = [k for k, n in per.items() for _ in range(n)]
@@ -355,12 +357,13 @@ class BlinkModel:
 
 # ------------------------------------------------------------------ controller
 class Controller:
-    THRESHOLD, MIN_STRENGTH, DOUBLE_INTERVAL, GATE = 60, 60, 1.0, 0.60
+    THRESHOLD, MIN_STRENGTH, GATE = 60, 60, 0.60
 
     VETO_P = 0.5  # model veto: drop the blink when the CNN-BiLSTM gives p(no blink) >= 0.5
 
-    def __init__(self, gate_mode, model, esp, logs, deployed_gate, corrected_gate, veto="none"):
+    def __init__(self, gate_mode, model, esp, logs, deployed_gate, corrected_gate, veto="none", double_window=2.5):
         self.gate_mode, self.model, self.esp, self.logs = gate_mode, model, esp, logs
+        self.DOUBLE_INTERVAL = double_window
         self.veto = veto
         self.g_dep, self.g_cor = deployed_gate, corrected_gate
         self.hist = deque(maxlen=5)
@@ -536,7 +539,8 @@ class Session:
         self.esp = esp
         if a.veto == "model" and model is None:
             raise SystemExit("--veto model needs the CNN-BiLSTM model (do not use --no-model)")
-        self.ctl = Controller(a.gate, model, esp, self.logs, deployed, corrected, veto=a.veto)
+        self.ctl = Controller(a.gate, model, esp, self.logs, deployed, corrected, veto=a.veto,
+                              double_window=a.double_window)
         if a.simulate == "synthetic":
             src = SyntheticSource(self.q, self.stop, self.cues)
         elif a.simulate:
@@ -546,6 +550,7 @@ class Session:
         src.start()
         threading.Thread(target=self._consume, daemon=True).start()
         meta = {"participant": a.participant, "block": a.block, "run": a.run, "gate": a.gate, "veto": a.veto,
+                "double_window": a.double_window,
                 "started": datetime.now().isoformat(timespec="seconds"), "simulate": a.simulate,
                 "schedule": self.schedule, "fixation_s": FIXATION_S,
                 "cue_s": CUE_S if a.block == "detection" else TASK_CUE_S,
@@ -690,7 +695,9 @@ class Session:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--participant", required=True, help="a code such as P01 (keep a private list of who is who)")
-    ap.add_argument("--block", choices=["detection", "task"], required=True)
+    ap.add_argument("--block", choices=["detection", "task", "safety"], required=True)
+    ap.add_argument("--double-window", type=float, default=2.5,
+                    help="longest gap (s) between the two blinks of a double blink; 2.5 from the pilot (PROTOCOL.md G)")
     ap.add_argument("--run", type=int, default=1, help="detection block run number (1 or 2)")
     ap.add_argument("--gate", choices=["corrected", "deployed", "off"], default="corrected",
                     help="which gate drives the servos (all gates are logged regardless)")

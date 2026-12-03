@@ -149,3 +149,59 @@ is frozen and pushed, and the **final session** repeats runs 1-6 with
 so the crossover compares gate off and on with the veto in both). Only the
 final session's results are reported as the evaluation; the pilot is reported
 as the pilot.
+
+---
+
+## G. Pilot outcome and changes for the final session (3 December 2026)
+
+Pilot: P01, a 23-year-old male volunteer using the system for the first time,
+runs 1-6 above with a 1.0 s double-blink window and the original firmware.
+
+**Model veto (rule F): not adopted.** Against "rule + corrected gate 0.60" in
+the two detection runs it did not lower false activations (REST 0/20 and
+facial movements 1/56 on both paths, unprompted 0.97/min on both) and it lowered
+single-blink hits from 20/20 to 15/20.
+
+**Double-blink window: 2.5 s.** In the pilot, 26 of 100 double blinks had a
+strong second blink 1.5-3 s after the first, so they were dispatched as single
+blinks. Replaying the pilot's blink packets: 1.0 s gives door 95/100, window
+47/100; 2.0 s gives 93/67; 2.5 s gives 93/72; 3.0 s gives 94/80, with no change
+in false activations. 2.5 s was chosen as the trade-off between window success
+and how long a single blink waits before the door opens. It is set in
+`blink_control/main.py` and is the kit's default (`--double-window`), and
+every run records it.
+
+**Firmware.** In the pilot each door/window command held the ESP32 for 7.0 s
+(2.3 s of delays plus LCD writes during servo motion), so commands queued for
+up to 28 s. `final_esp32.ino` now moves the servos without blocking and holds
+LCD writes until the servos are still; two commands sent together are both
+acknowledged at once.
+
+**Final session.** First move the pilot out of the results:
+
+```
+mkdir pilot
+move sessions\P01_* pilot\
+```
+
+Then runs 1-6 exactly as in section C (the 2.5 s window is the default), with
+the full `final_esp32.ino` uploaded, and then the safety run:
+
+| # | command | about |
+|---|---|---|
+| 7 | `python mindassist_session.py --participant P01 --block safety --gate corrected` | 2 min |
+
+Safety run: before pressing SPACE, hold a lighter flame near the flame sensor
+until the buzzer sounds, and keep it there for the whole run. The participant
+follows the 10 DOOR/WINDOW cues as usual. Every command must come back
+`BLOCKED` and no servo may move. Keep the flame a safe distance from wires
+and the breadboard.
+
+Then:
+
+```
+python analyze_session.py sessions\P01_* --out report_P01_final
+```
+
+Only the final session's results are reported as the evaluation; the pilot is
+reported as the pilot, with the changes above.

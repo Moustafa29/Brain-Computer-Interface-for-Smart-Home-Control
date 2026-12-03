@@ -8,8 +8,8 @@ the two reviewers' comments. `master` is unchanged; everything is here.
 | Where | Change | Reviewer comment |
 |---|---|---|
 | `blink_control/fuzzy_logic.py` | Corrected gate: confidence 0.60 at strength 60, never decreasing. The original is kept as `fuzzy_logic_original.py` | R1-6 |
-| `blink_control/main.py` | Model inputs built as in training; single blink dispatched 1.0 s after it; real model predictions in the log. Decision logic unchanged | R1-5, R1-6 |
-| `arduino/final_esp32.ino` | Prints `ACK:DOOR` / `ACK:WINDOW` when a servo moves | R1-5 |
+| `blink_control/main.py` | Model inputs built as in training; single blink dispatched when the double-blink window ends; real model predictions in the log. Double-blink window 2.5 s, set from the pilot session (`session/PROTOCOL.md` G) | R1-5, R1-6 |
+| `arduino/final_esp32.ino` | Prints `ACK:DOOR` / `ACK:WINDOW` when a servo moves; door and window servos no longer block the loop (pilot: 7.0 s per command) | R1-5 |
 | `evaluation/revision/` | Classical baselines, statistics, gate analysis, same-person overlap check, model input check. See its README | R1-6, R1-7, R2-4, R2-7 |
 | `session/` | Kit for the single-operator headset session. See `session/PROTOCOL.md` | R1-2, R1-5, R1-6, R2-1, R2-3 |
 
