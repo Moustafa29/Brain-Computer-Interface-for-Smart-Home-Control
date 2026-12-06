@@ -273,16 +273,27 @@ class ESP32:
 
     def write(self, cmd: str) -> float:
         with self.lock:
-            self.ser.write((cmd + "\n").encode())
-            self.ser.flush()
+            try:
+                self.ser.write((cmd + "\n").encode())
+                self.ser.flush()
+            except Exception as e:
+                self._fail(f"could not send '{cmd}' to the ESP32: {e}")
             return now()
+
+    def _fail(self, why):
+        """The USB link to the ESP32 is gone: stop the run at once, loudly."""
+        if not getattr(self, "failed", None):
+            self.failed = why
+            print("\n" + "!" * 70 + f"\nESP32 CONNECTION LOST - the run is stopped.\n{why}\n" + "!" * 70, flush=True)
+        self.stop.set()
 
     def _reader(self):
         buf = b""
         while not self.stop.is_set():
             try:
                 chunk = self.ser.read(256)
-            except Exception:
+            except Exception as e:
+                self._fail(f"could not read from the ESP32: {e}")
                 return
             buf += chunk
             while b"\n" in buf:
@@ -724,6 +735,12 @@ def main():
         pass
     finally:
         s.close()
+    failed = getattr(getattr(s, "esp", None), "failed", None)
+    if failed:
+        (s.out / "FAILED.txt").write_text(f"ESP32 connection lost: {failed}\n")
+        print(f"\nTHIS RUN IS NOT VALID (ESP32 connection lost). Delete it and repeat the same command:\n"
+              f'  rmdir /s /q "{s.out}"', flush=True)
+        return
     ask_tiredness(s.out, args)
 
 

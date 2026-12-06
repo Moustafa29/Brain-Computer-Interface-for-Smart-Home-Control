@@ -53,9 +53,10 @@ def fmt(k, n):
 
 
 # ------------------------------------------------------------ decision replay
-def replay(ev: pd.DataFrame, accept, kind_from_model=False, packet_times=None, interval=INTERVAL):
+def replay(ev: pd.DataFrame, accept, kind_from_model=False, packet_times=None, interval=INTERVAL, t_end=None):
     """Re-run main.py's pairing logic on logged events. Returns a list of
-    actions {t_blink, t_dispatch, kind, ids}. accept(row) -> bool is the gate."""
+    actions {t_blink, t_dispatch, kind, ids}. accept(row) -> bool is the gate.
+    t_end: when the live run stopped; a single still waiting for its window then was never sent."""
     actions, pending = [], None
 
     def dispatch_single(p):
@@ -79,7 +80,7 @@ def replay(ev: pd.DataFrame, accept, kind_from_model=False, packet_times=None, i
             pending = None
         else:
             pending = rec
-    if pending is not None:
+    if pending is not None and (t_end is None or pending["t"] + interval <= t_end):
         actions.append({"t_blink": pending["t"], "t_dispatch": dispatch_single(pending), "kind": "single",
                         "ids": [pending["id"]], "p_double": pending["p_double"], "p_single": pending["p_single"]})
     if kind_from_model:
@@ -165,6 +166,11 @@ def describe(x):
 
 
 # ------------------------------------------------------------------ sessions
+def end(s):
+    """Time the live run stopped (last logged packet)."""
+    return float(s["packets"].t.max())
+
+
 def win(s):
     """Double-blink window the run used (runs before it was recorded used 1.0 s)."""
     return float(s["meta"].get("double_window", 1.0))
@@ -184,6 +190,11 @@ def load(d: Path):
         for c in leg.columns:
             ev[c] = leg[c].reindex(ev.index)
         s["events"] = ev.reset_index()
+    if (d / "FAILED.txt").exists():
+        raise SystemExit(f"{d.name}: this run stopped because the ESP32 connection was lost. "
+                         f"Delete the folder and repeat the run.")
+    if not (d / "meta.json").exists():
+        raise SystemExit(f"{d.name}: this run never started (no meta.json). Delete the folder.")
     s["meta"] = json.loads((d / "meta.json").read_text())
     t = d / "tiredness.json"
     s["tired"] = json.loads(t.read_text()) if t.exists() else None
@@ -249,7 +260,7 @@ def main():
         for s in group:
             dur = (s["cues"].t_offset.max() - s["cues"].t_fixation.min()) / 60
             for name, kw in paths(s["events"]).items():
-                df, un, _ = score(s["cues"], replay(s["events"], **kw, interval=win(s)), dur)
+                df, un, _ = score(s["cues"], replay(s["events"], **kw, interval=win(s), t_end=end(s)), dur)
                 df["session"] = s["dir"].name
                 p = pooled.setdefault(name, {"df": [], "unprompted": 0, "minutes": 0.0})
                 p["df"].append(df); p["unprompted"] += un; p["minutes"] += dur
@@ -333,7 +344,7 @@ def main():
                   ("corrected", "model"): "rule + corrected gate + model veto"}
     for s in sessions:
         kw = paths(s["events"])[gate_paths[(s["meta"]["gate"], s["meta"].get("veto", "none"))]]
-        rep = {(a["kind"], a["ids"][0]) for a in replay(s["events"], **kw, interval=win(s))}
+        rep = {(a["kind"], a["ids"][0]) for a in replay(s["events"], **kw, interval=win(s), t_end=end(s))}
         live = {(r.kind, int(str(r.event_ids).split(";")[0])) for _, r in s["actions"].iterrows()}
         md.append(f"- {s['dir'].name}: live actions {len(live)}, replayed {len(rep)}, identical: "
                   f"{'yes' if rep == live else 'NO - ' + str(sorted(rep ^ live)[:5])}")
