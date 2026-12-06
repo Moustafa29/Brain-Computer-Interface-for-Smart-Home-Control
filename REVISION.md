@@ -11,7 +11,9 @@ the two reviewers' comments. `master` is unchanged; everything is here.
 | `blink_control/main.py` | Model inputs built as in training; single blink dispatched when the double-blink window ends; real model predictions in the log. Double-blink window 2.5 s, set from the pilot session (`session/PROTOCOL.md` G) | R1-5, R1-6 |
 | `arduino/final_esp32.ino` | Prints `ACK:DOOR` / `ACK:WINDOW` when a servo moves; door and window servos no longer block the loop (pilot: 7.0 s per command) | R1-5 |
 | `evaluation/revision/` | Classical baselines, statistics, gate analysis, same-person overlap check, model input check. See its README | R1-6, R1-7, R2-4, R2-7 |
-| `session/` | Kit for the single-operator headset session. See `session/PROTOCOL.md` | R1-2, R1-5, R1-6, R2-1, R2-3 |
+| `session/` | Kit for the cue-based headset sessions. See `session/PROTOCOL.md` (sections F-H: decisions fixed before the data they were judged on) | R1-2, R1-5, R1-6, R2-1, R2-3 |
+| `session/data/` | The pilot (P01) and final-system (P02) sessions reported in the paper, with their reports | R1-2, R1-5, R1-6, R2-1, R2-3 |
+| `blink_control/cue_model/` | CNN-BiLSTM trained on the pilot's cue labels, frozen before P02's session; not adopted (PROTOCOL.md H) | R2-1, R2-4 |
 
 ## Findings the paper must reflect
 
@@ -28,9 +30,12 @@ the two reviewers' comments. `master` is unchanged; everything is here.
    not seconds since start; on recorded data this makes the model answer
    "no blink" on 100% of blinks (accuracy 91.4% → 31.7%). Fixed here.
 4. **Single-blink latency.** A single blink cannot be dispatched before the
-   1 s double-blink window closes. The original loop added up to another
-   second; the fixed loop dispatches at 1.0 s. Doubles are dispatched about
-   60 ms after the second blink (bench test, fake headset).
+   double-blink window closes. The original loop added up to another second;
+   the fixed loop dispatches when the window ends. The window was 1.0 s and is
+   2.5 s in the final system, chosen from the pilot (`session/PROTOCOL.md` G).
+   Measured on the hardware with P02: doubles leave the host 93 ms after the
+   second blink and are acknowledged by the ESP32 at 205 ms (medians); singles
+   leave at 2.51 s.
 5. **Dataset structure.** `all_data_labeled_final6.csv` holds 58 session ids:
    36 recordings of 1-2 minutes (the attention/relaxation data,
    5,929 rows), one 4-second fragment (id 16) and 21 blink-only recordings
@@ -53,6 +58,3 @@ the two reviewers' comments. `master` is unchanged; everything is here.
   sessions ran 0-729 s). In live runs much longer than that it leaves the
   training range.
 
-## Still to come on this branch
-
-- Results of the headset session (`session/sessions/`, `session/report_*/`)

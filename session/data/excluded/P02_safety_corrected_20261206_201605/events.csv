@@ -1,0 +1,16 @@
+event_id,t,raw_strength,smoothed_strength,rule_pass,conf_deployed,conf_corrected,gate_mode,decision,p_noblink,p_single,p_double,model_ms,legacy_p_noblink,legacy_p_single,legacy_p_double,packets_seen
+1,50.1082,69,69.00,1,0.67,0.65,corrected,pending,0.1010,0.5478,0.3512,91.1,nan,nan,nan,43
+2,50.3935,72,70.50,1,0.67,0.66,corrected,double_second,0.0834,0.5474,0.3692,86.6,nan,nan,nan,45
+3,56.2389,94,78.33,1,0.67,0.70,corrected,pending,0.0861,0.8130,0.1009,96.6,nan,nan,nan,52
+4,63.8332,79,81.67,1,0.67,0.71,corrected,pending,0.1384,0.7725,0.0891,86.3,nan,nan,nan,61
+5,64.2478,86,86.33,1,0.67,0.72,corrected,double_second,0.0340,0.6140,0.3520,85.0,nan,nan,nan,62
+6,72.3529,88,84.33,1,0.67,0.72,corrected,pending,0.1945,0.7013,0.1042,89.8,nan,nan,nan,74
+7,79.8873,77,83.67,1,0.67,0.71,corrected,pending,0.2066,0.7057,0.0877,94.1,nan,nan,nan,84
+8,80.3632,80,81.67,1,0.67,0.71,corrected,double_second,0.0116,0.5710,0.4174,85.2,nan,nan,nan,86
+9,88.0231,90,82.33,1,0.67,0.71,corrected,pending,0.1176,0.6728,0.2096,92.4,nan,nan,nan,94
+10,95.7508,82,84.00,1,0.67,0.72,corrected,pending,0.1753,0.6359,0.1889,86.7,nan,nan,nan,105
+11,103.3320,77,83.00,1,0.67,0.71,corrected,pending,0.2776,0.6001,0.1223,93.6,nan,nan,nan,115
+12,103.8104,83,80.67,1,0.67,0.70,corrected,double_second,0.0276,0.7088,0.2636,94.3,nan,nan,nan,116
+13,111.4210,98,86.00,1,0.67,0.72,corrected,pending,0.1065,0.7971,0.0963,87.7,nan,nan,nan,127
+14,118.7355,75,85.33,1,0.67,0.72,corrected,pending,0.3772,0.5407,0.0821,87.9,nan,nan,nan,135
+15,119.1176,73,82.00,1,0.67,0.71,corrected,double_second,0.0173,0.6598,0.3229,96.7,nan,nan,nan,136

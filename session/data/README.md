@@ -1,0 +1,29 @@
+# Session data reported in the paper (Section 6.6, Table 4)
+
+Every folder is one run, exactly as `mindassist_session.py` wrote it: `cues.csv` (what
+was on screen and when), `packets.csv` (every headset packet), `events.csv` (every blink
+event and each decision path's view of it), `actions.csv` (servo commands sent),
+`acks.csv` (ESP32 replies), `legacy.csv`, `meta.json`, `tiredness.json`.
+
+| folder | what |
+|---|---|
+| `pilot_P01/` | P01, 23-year-old man, first use of the system. Pilot: original controller (1.0 s double-blink window) and original firmware. 3 December 2026 |
+| `final_P02/` | P02, 25-year-old man, first use of the system. Final system: 2.5 s window, revised firmware, frozen in the repository before the session. 6 December 2026 |
+| `excluded/` | P02's safety run: the flame alert was not active when the commands arrived (every reply is a plain `ACK`, none `BLOCKED`), so it does not test the interlock and is not reported |
+| `report_pilot_P01/` | `analyze_session.py` report on the pilot, and `pilot_analysis.md` (why double blinks failed, the window what-if, the information available to a model) |
+| `report_final_P02/` | `analyze_session.py` report on the final session, and `rule_H_cue_model.md` (the cue-trained CNN-BiLSTM judged by PROTOCOL.md H) |
+
+Not included: practice runs, and runs stopped for a technical reason before they were
+complete (bad headset contact, a lost ESP32 connection, a run started by mistake). Every
+complete run is here.
+
+Participant names are not recorded; all participants gave informed consent.
+
+Reproduce from the repository root:
+
+```
+python session/analyze_session.py "session/data/pilot_P01/P01_*" --out session/data/report_pilot_P01
+python session/analyze_session.py "session/data/final_P02/P02_*" --out session/data/report_final_P02
+python evaluation/revision/scripts/pilot_analysis.py session/data/pilot_P01 --out session/data/report_pilot_P01/pilot_analysis.md
+python evaluation/revision/scripts/cue_model.py eval blink_control/cue_model "session/data/final_P02/P02_*" --out session/data/report_final_P02/rule_H_cue_model.md
+```

@@ -1,0 +1,11 @@
+t_decision,t_serial_write,kind,target,gate_mode,dispatch,event_ids,t_last_event
+50.4849,50.4851,double,WINDOW,corrected,pair,1;2,50.3935
+58.7532,58.7535,single,DOOR,corrected,timer,3,56.2389
+64.3388,64.3393,double,WINDOW,corrected,pair,4;5,64.2478
+74.8654,74.8656,single,DOOR,corrected,timer,6,72.3529
+80.4535,80.4537,double,WINDOW,corrected,pair,7;8,80.3632
+90.5365,90.5368,single,DOOR,corrected,timer,9,88.0231
+98.2602,98.2605,single,DOOR,corrected,timer,10,95.7508
+103.9098,103.9102,double,WINDOW,corrected,pair,11;12,103.8104
+113.9327,113.9331,single,DOOR,corrected,timer,13,111.4210
+119.2193,119.2198,double,WINDOW,corrected,pair,14;15,119.1176
