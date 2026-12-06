@@ -15,6 +15,14 @@ python evaluation/revision/scripts/r2_4_baselines.py . evaluation/revision/resul
 python evaluation/revision/scripts/r2_7_stats.py evaluation/revision/results
 ```
 
+## Per-session counts (R1-3) — `r1_3_session_counts.py`
+
+Rows, labels, duration and windows for each of the 58 session ids
+(`results/r1_3_session_counts.csv`). Totals: 13,229 rows (4,518 no blink,
+6,030 single, 2,681 double), 4,049 blink windows from 57 sessions, 5,929
+attention/relaxation rows and 2,629 state windows from 36 sessions; session 16
+(4 rows) is too short for a window.
+
 ## Classical baselines (R2-4) — `r2_4_baselines.py`
 
 | detector | inputs | accuracy | macro F1 |
