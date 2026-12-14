@@ -319,9 +319,9 @@ University, 2025.
 
 <!-- TODO: replace with the published reference once the paper is out. -->
 
-> Moustafa Taher, Omar Ali, Mahmoud Gamal, "MindAssist: A Hybrid CNN–BiLSTM
-> Brain–Computer Interface with Fuzzy-Logic Postprocessing for Accessible
-> Smart-Home Control Using a Single-Channel EEG Headset," submitted, 2026.
+> Moustafa Taher, Omar Ali, Mahmoud Gamal, "MindAssist: A Fuzzy-Logic
+> Brain–Computer Interface with Hybrid CNN–BiLSTM Benchmarking for Smart-Home
+> Control Using a Single-Channel EEG Headset," submitted, 2026.
 
 ## License
 
