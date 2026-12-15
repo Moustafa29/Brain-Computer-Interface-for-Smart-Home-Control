@@ -236,3 +236,43 @@ Otherwise the deployed system stays as in section G and the result is reported
 as a negative finding. If adopted, `blink_control/main.py` uses the frozen
 model and a live confirmation session is run with it before it is described as
 the deployed system.
+
+---
+
+## I. Two more participants: P03 (new) and P01 (returning) (fixed 15 December 2026, before either session)
+
+**System.** Both sessions use the system exactly as in this commit: `blink_control/`,
+`arduino/final_esp32.ino`, the corrected gate and the 2.5 s window are not changed
+until both sessions are complete. No veto (`--veto` is not used).
+
+**Runs.** Each participant does runs 1-6 of section C (with their own code, P03 or
+P01) and then the safety run of section G (run 7).
+
+**Who is in which result.**
+
+- **New users (primary result): P02 and P03.** Neither had used the system and
+  neither's data was used to design it. Reported per participant and pooled, with
+  Wilson 95% intervals, on the same measures as P02: share of all trials correct,
+  door and window task completion, single- and double-blink hits, false activations
+  (REST, facial and head movements, unprompted actions per minute), latency and
+  tiredness.
+- **Returning user: P01**, reported separately and never pooled with P02 and P03,
+  because his pilot runs were used to choose the 2.5 s window and to train the
+  cue-trained model. His session shows the same person before (pilot: 1.0 s window,
+  original firmware) and after (final system) the changes of section G.
+
+**Rule H.** "Every participant recorded after the pilot" means the participants whose
+data the model never saw: P02 and P03. The decision rule of section H is applied to
+P02 and P03 pooled. P01's final runs are scored with the same script and reported
+for information only; they do not enter the decision. Rule F (veto) is not revisited.
+
+**Safety run.** A tea-light candle stands 10-15 cm from the flame sensor, away from
+the wires, for the whole run. SPACE is pressed only when the LCD shows
+"Flame Alert!" and the buzzer sounds. The run is valid only if every door and window
+reply is `BLOCKED` and no servo moves; the kit now stops the run and writes
+`FAILED.txt` at the first reply that is not `BLOCKED`. A failed safety run is repeated
+(it checks the hardware, not the user), and the number of attempts is reported.
+
+**Repeats and exclusions** as before: a run stopped for a technical reason (headset
+contact, lost ESP32 connection, started by mistake) is deleted and repeated, and the
+repeat is noted; every complete run is reported.

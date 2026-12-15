@@ -262,8 +262,9 @@ class ReplaySource(threading.Thread):
 
 # ----------------------------------------------------------------------- ESP32
 class ESP32:
-    def __init__(self, port: str, acks: CsvLog, stop: threading.Event):
+    def __init__(self, port: str, acks: CsvLog, stop: threading.Event, safety: bool = False):
         import serial  # pyserial
+        self.safety = safety         # safety run: every door/window command must come back BLOCKED
         self.ser = serial.Serial(port, 115200, timeout=0.05)
         self.acks, self.stop = acks, stop
         time.sleep(3.0)              # opening the port resets the ESP32; wait for boot
@@ -280,12 +281,18 @@ class ESP32:
                 self._fail(f"could not send '{cmd}' to the ESP32: {e}")
             return now()
 
-    def _fail(self, why):
-        """The USB link to the ESP32 is gone: stop the run at once, loudly."""
+    def _fail(self, why, title="ESP32 CONNECTION LOST"):
+        """Stop the run at once, loudly: the USB link is gone, or a safety run is not testing the interlock."""
         if not getattr(self, "failed", None):
             self.failed = why
-            print("\n" + "!" * 70 + f"\nESP32 CONNECTION LOST - the run is stopped.\n{why}\n" + "!" * 70, flush=True)
+            print("\n" + "!" * 70 + f"\n{title} - the run is stopped.\n{why}\n" + "!" * 70, flush=True)
         self.stop.set()
+
+    def _check_safety(self, text):
+        """PROTOCOL.md I: a safety run is valid only if every door/window reply is BLOCKED."""
+        if self.safety and text.startswith("ACK:") and not text.endswith(":BLOCKED"):
+            self._fail(f"the ESP32 accepted a command ('{text}'): the flame alert was not active, "
+                       "so this run does not test the interlock", title="SAFETY RUN NOT VALID")
 
     def _reader(self):
         buf = b""
@@ -301,6 +308,7 @@ class ESP32:
                 text = line.decode("utf-8", errors="ignore").strip()
                 if text:
                     self.acks.row(f"{now():.4f}", text)
+                    self._check_safety(text)
 
     def close(self):
         try:
@@ -310,13 +318,21 @@ class ESP32:
 
 
 class FakeESP32:
-    def __init__(self, acks: CsvLog):
-        self.acks = acks
+    def __init__(self, acks: CsvLog, stop: threading.Event | None = None, safety: bool = False, flame: bool = False):
+        self.acks, self.stop, self.safety, self.flame = acks, stop, safety, flame
+
+    _fail = ESP32._fail
+    _check_safety = ESP32._check_safety
 
     def write(self, cmd: str) -> float:
         t = now()
         target = cmd.split(":")[1] if ":" in cmd else cmd
-        threading.Timer(0.008, lambda: self.acks.row(f"{now():.4f}", f"ACK:{target}")).start()
+        reply = f"ACK:{target}:BLOCKED" if self.flame else f"ACK:{target}"
+
+        def ack():
+            self.acks.row(f"{now():.4f}", reply)
+            self._check_safety(reply)
+        threading.Timer(0.008, ack).start()
         return t
 
     def close(self):
@@ -543,10 +559,10 @@ class Session:
         print("loading model ...", flush=True)
         model = None if a.no_model else BlinkModel(Path(a.model_dir))
         if a.com.lower() == "none":
-            esp = FakeESP32(self.logs["acks"]) if a.simulate else NoESP32()
+            esp = FakeESP32(self.logs["acks"], self.stop, a.block == "safety", a.simulate_flame) if a.simulate else NoESP32()
         else:
             print(f"opening {a.com} (the ESP32 restarts; ~3 s) ...", flush=True)
-            esp = ESP32(a.com, self.logs["acks"], self.stop)
+            esp = ESP32(a.com, self.logs["acks"], self.stop, safety=a.block == "safety")
         self.esp = esp
         if a.veto == "model" and model is None:
             raise SystemExit("--veto model needs the CNN-BiLSTM model (do not use --no-model)")
@@ -724,6 +740,8 @@ def main():
     ap.add_argument("--no-model", action="store_true")
     ap.add_argument("--simulate", default=None, help="'synthetic' or a path to all_data_labeled_final6.csv")
     ap.add_argument("--replay-session", type=int, default=3)
+    ap.add_argument("--simulate-flame", action="store_true",
+                    help="with --simulate: the fake ESP32 answers BLOCKED, as during a flame alert (testing only)")
     args = ap.parse_args()
 
     s = Session(args)
@@ -737,8 +755,8 @@ def main():
         s.close()
     failed = getattr(getattr(s, "esp", None), "failed", None)
     if failed:
-        (s.out / "FAILED.txt").write_text(f"ESP32 connection lost: {failed}\n")
-        print(f"\nTHIS RUN IS NOT VALID (ESP32 connection lost). Delete it and repeat the same command:\n"
+        (s.out / "FAILED.txt").write_text(f"{failed}\n")
+        print(f"\nTHIS RUN IS NOT VALID ({failed}).\nDelete it and repeat the same command:\n"
               f'  rmdir /s /q "{s.out}"', flush=True)
         return
     ask_tiredness(s.out, args)
