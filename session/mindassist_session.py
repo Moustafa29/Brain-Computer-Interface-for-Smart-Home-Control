@@ -96,7 +96,16 @@ CUE_TEXT = {
     "TALK": "SAY YOUR NAME\nout loud",
     "DOOR": "OPEN THE DOOR\n(blink once)",
     "WINDOW": "OPEN THE WINDOW\n(blink twice)",
+    "RELAX": "RELAX\nbreathe slowly, eyes on the screen",
 }
+FOCUS_START = [913, 847, 772, 958]  # FOCUS blocks: count back in sevens from these, silently
+
+
+def cue_text(cue: str, trial: int, schedule: list[str]) -> str:
+    if cue == "FOCUS":
+        k = sum(1 for c in schedule[:trial] if c == "FOCUS") - 1
+        return f"FOCUS\ncount back from {FOCUS_START[k % len(FOCUS_START)]} in sevens, silently"
+    return CUE_TEXT[cue]
 EXPECTED = {"SINGLE": "single", "DOUBLE": "double", "DOOR": "single", "WINDOW": "double"}
 CONFOUNDERS = ["FROWN", "EYEBROWS", "LOOK_LEFT", "LOOK_RIGHT", "JAW", "HEAD_TURN", "TALK"]
 
@@ -109,6 +118,8 @@ def build_schedule(block: str, run: int, trials: int | None, seed: int) -> list[
         per = {"DOOR": 20, "WINDOW": 20}
     elif block == "safety":  # flame held at the sensor for the whole run: every command must be refused
         per = {"DOOR": 5, "WINDOW": 5}
+    elif block == "fan":  # PROTOCOL.md I: four 60 s FOCUS and four 60 s RELAX blocks, fixed ABBA order
+        return ["FOCUS", "RELAX", "RELAX", "FOCUS", "FOCUS", "RELAX", "RELAX", "FOCUS"]
     else:
         raise ValueError(block)
     items = [k for k, n in per.items() for _ in range(n)]
@@ -326,6 +337,8 @@ class FakeESP32:
 
     def write(self, cmd: str) -> float:
         t = now()
+        if not cmd.startswith("ServoAngle:"):
+            return t                 # the firmware acknowledges servo commands only
         target = cmd.split(":")[1] if ":" in cmd else cmd
         reply = f"ACK:{target}:BLOCKED" if self.flame else f"ACK:{target}"
 
@@ -406,6 +419,7 @@ class Controller:
         self.event_id = 0
         self.last_action = ""
         self.legacy_bufs = []
+        self.send = True             # False in the fan block: blinks are logged, no servo moves
 
     def finish_legacy(self, path):
         """Model output on the original main.py's inputs, for every blink event; computed after the run."""
@@ -444,6 +458,10 @@ class Controller:
     def _fire(self, kind, events, reason):
         target = "DOOR" if kind == "single" else "WINDOW"
         t_dec = now()
+        if not self.send:
+            self.logs["actions"].row(f"{t_dec:.4f}", "", kind, target, self.gate_mode, reason + ":not_sent",
+                                     ";".join(str(e["id"]) for e in events), f"{events[-1]['t']:.4f}")
+            return
         t_write = self.esp.write(f"ServoAngle:{target}:90")
         self.logs["actions"].row(f"{t_dec:.4f}", f"{t_write:.4f}", kind, target, self.gate_mode, reason,
                                  ";".join(str(e["id"]) for e in events),
@@ -518,8 +536,55 @@ class Controller:
                 *[f"{v:.4f}" for v in p_leg], self.packets_seen)
 
 
+# ------------------------------------------------------------------ fan
+class FanController:
+    """mind_state_control/main_att.py's fan logic, line for line: eSense attention and meditation
+    averaged over the last 15 readings, the Mamdani system of fuzzy_logic_att.py, a 0.10 dead zone,
+    PWM steps of up to 5 per update between 100 and 255, starting at 140, at most once per second.
+    One deliberate difference: it updates only on packets that carry eSense values, so a blink
+    packet cannot add the default reading of 50 that main_att.py substitutes."""
+    INTERVAL, PWM_MIN, PWM_MAX, PWM_START, STEP, DEADZONE, FULL = 1.0, 100, 255, 140, 5, 0.10, 1.0
+
+    def __init__(self, esp, log, cues):
+        sys.path.insert(0, str(HERE.parent / "mind_state_control"))
+        import importlib
+        self.fuzzy = importlib.import_module("fuzzy_logic_att").MindStateControlSystem()
+        self.esp, self.log, self.cues = esp, log, cues
+        self.att, self.med = deque(maxlen=15), deque(maxlen=15)
+        self.pwm, self.last = self.PWM_START, -1e9
+
+    def on_packet(self, t, d):
+        es = d.get("eSense")
+        if not es or t - self.last < self.INTERVAL:
+            return
+        self.last = t
+        a, m = es.get("attention", 50), es.get("meditation", 50)
+        self.att.append(a)
+        self.med.append(m)
+        sa, sm = float(np.mean(self.att)), float(np.mean(self.med))
+        eff = self.fuzzy.calculate_effects(sa, sm)
+        net = float(eff["net_effect"])
+        if abs(net) < self.DEADZONE:
+            action = "hold"
+        else:
+            step = max(1, int(round(self.STEP * min(1.0, abs(net) / self.FULL))))
+            if net > 0:
+                self.pwm, action = min(self.PWM_MAX, self.pwm + step), "faster"
+            else:
+                self.pwm, action = max(self.PWM_MIN, self.pwm - step), "slower"
+        t_write = self.esp.write(f"FAN:{self.pwm}")
+        cur = self.cues.get()
+        self.log.row(f"{t:.4f}", f"{t_write:.4f}", cur[0] if cur else "", cur[1] if cur else "", a, m,
+                     f"{sa:.2f}", f"{sm:.2f}", f"{eff.get('attention_effect', float('nan')):.3f}",
+                     f"{eff.get('meditation_effect', float('nan')):.3f}", f"{net:.3f}", action, self.pwm)
+
+    def stop(self):
+        self.esp.write("FAN:0")      # as main_att.py does on exit
+
+
 # ------------------------------------------------------------------ the runner
 FIXATION_S, CUE_S, ITI_RANGE = 1.0, 3.0, (2.0, 3.0)
+FAN_CUE_S, FAN_ITI = 60.0, (3.0, 3.0)
 TASK_CUE_S, TASK_ITI = 4.0, (2.5, 3.5)
 WARMUP_S = 30
 
@@ -546,6 +611,10 @@ class Session:
                                                           "gate_mode", "dispatch", "event_ids", "t_last_event"]),
             "acks": CsvLog(self.out / "acks.csv", ["t", "line"]),
         }
+        if args.block == "fan":
+            self.logs["fan"] = CsvLog(self.out / "fan.csv", [
+                "t", "t_serial_write", "trial", "cue", "attention", "meditation", "attention_smoothed",
+                "meditation_smoothed", "attention_effect", "meditation_effect", "net_effect", "action", "pwm"])
         self.schedule = build_schedule(args.block, args.run, args.trials, seed=hash(args.participant) % 10000)
 
     def setup(self):
@@ -568,6 +637,10 @@ class Session:
             raise SystemExit("--veto model needs the CNN-BiLSTM model (do not use --no-model)")
         self.ctl = Controller(a.gate, model, esp, self.logs, deployed, corrected, veto=a.veto,
                               double_window=a.double_window)
+        self.fan = None
+        if a.block == "fan":
+            self.ctl.send = False
+            self.fan = FanController(esp, self.logs["fan"], self.cues)
         if a.simulate == "synthetic":
             src = SyntheticSource(self.q, self.stop, self.cues)
         elif a.simulate:
@@ -580,8 +653,7 @@ class Session:
                 "double_window": a.double_window,
                 "started": datetime.now().isoformat(timespec="seconds"), "simulate": a.simulate,
                 "schedule": self.schedule, "fixation_s": FIXATION_S,
-                "cue_s": CUE_S if a.block == "detection" else TASK_CUE_S,
-                "iti_range_s": ITI_RANGE if a.block == "detection" else TASK_ITI,
+                "cue_s": self.cue_timing()[0], "iti_range_s": self.cue_timing()[1],
                 "warmup_s": a.warmup, "python": platform.python_version(), "platform": platform.platform(),
                 "model_dir": str(a.model_dir), "model_loaded": model is not None, "com": a.com}
         (self.out / "meta.json").write_text(json.dumps(meta, indent=2))
@@ -597,6 +669,8 @@ class Session:
                     self.stop.set()
                     return
                 self.ctl.on_packet(*payload)
+                if self.fan:
+                    self.fan.on_packet(*payload)
             except queue.Empty:
                 pass
             if now() - last_tick >= 0.01:
@@ -607,14 +681,17 @@ class Session:
     def timeline(self):
         """Yields (what, payload, duration_s)."""
         rng = random.Random(7)
-        cue_s = CUE_S if self.args.block == "detection" else TASK_CUE_S
-        iti = ITI_RANGE if self.args.block == "detection" else TASK_ITI
+        cue_s, iti = self.cue_timing()
         yield ("text", "RELAX\nsettling the headset", self.args.warmup)
         for i, cue in enumerate(self.schedule, 1):
             yield ("fixation", (i, cue), FIXATION_S)
             yield ("cue", (i, cue), cue_s)
             yield ("blank", (i, cue), rng.uniform(*iti))
         yield ("text", "DONE\nthank you", 2.0)
+
+    def cue_timing(self):
+        b = self.args.block
+        return {"detection": (CUE_S, ITI_RANGE), "fan": (FAN_CUE_S, FAN_ITI)}.get(b, (TASK_CUE_S, TASK_ITI))
 
     def mark(self, what, payload, t):
         if what == "fixation":
@@ -651,6 +728,7 @@ class Session:
         root.attributes("-fullscreen", True)
         big = tk.Label(root, text="Press SPACE to start\n(Esc to stop at any time)", fg="white", bg="black",
                        font=("Arial", 64, "bold"), justify="center")
+        big.config(wraplength=root.winfo_screenwidth() - 80)  # long fan cues wrap instead of running off screen
         big.pack(expand=True)
         info = tk.Label(root, text="", fg="#777777", bg="black", font=("Arial", 14))
         info.pack(side="bottom", pady=10)
@@ -677,7 +755,8 @@ class Session:
             if what == "fixation":
                 big.config(text="+", fg="white")
             elif what == "cue":
-                big.config(text=CUE_TEXT[payload[1]], fg="#ffd34d")
+                big.config(text=cue_text(payload[1], payload[0], self.schedule), fg="#ffd34d",
+                           font=("Arial", 44 if self.args.block == "fan" else 64, "bold"))
             elif what == "blank":
                 big.config(text="")
             else:
@@ -712,6 +791,8 @@ class Session:
     def close(self):
         self.stop.set()
         time.sleep(0.3)
+        if getattr(self, "fan", None):
+            self.fan.stop()
         self.esp.close()
         for l in self.logs.values():
             l.close()
@@ -722,7 +803,7 @@ class Session:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--participant", required=True, help="a code such as P01 (keep a private list of who is who)")
-    ap.add_argument("--block", choices=["detection", "task", "safety"], required=True)
+    ap.add_argument("--block", choices=["detection", "task", "fan", "safety"], required=True)
     ap.add_argument("--double-window", type=float, default=2.5,
                     help="longest gap (s) between the two blinks of a double blink; 2.5 from the pilot (PROTOCOL.md G)")
     ap.add_argument("--run", type=int, default=1, help="detection block run number (1 or 2)")

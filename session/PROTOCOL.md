@@ -242,11 +242,11 @@ the deployed system.
 ## I. Two more participants: P03 (new) and P01 (returning) (fixed 15 December 2026, before either session)
 
 **System.** Both sessions use the system exactly as in this commit: `blink_control/`,
-`arduino/final_esp32.ino`, the corrected gate and the 2.5 s window are not changed
-until both sessions are complete. No veto (`--veto` is not used).
+`mind_state_control/`, `arduino/final_esp32.ino`, the corrected gate and the 2.5 s
+window are not changed until both sessions are complete. No veto (`--veto` is not used).
 
 **Runs.** Each participant does runs 1-6 of section C (with their own code, P03 or
-P01) and then the safety run of section G (run 7).
+P01), then the fan run (run 7, below), then the safety run of section G (run 8).
 
 **Who is in which result.**
 
@@ -276,3 +276,49 @@ reply is `BLOCKED` and no servo moves; the kit now stops the run and writes
 **Repeats and exclusions** as before: a run stopped for a technical reason (headset
 contact, lost ESP32 connection, started by mistake) is deleted and repeated, and the
 repeat is noted; every complete run is reported.
+
+### Fan block (added to section I on 15 December 2026, before either session)
+
+Each participant does one fan run after runs 1-6 and before the safety run, so
+their order is: runs 1-6, **run 7 fan**, run 8 safety:
+
+```
+python mindassist_session.py --participant P03 --block fan --com COM5
+```
+
+About 9 minutes: 30 s settling, then eight 60 s blocks in a fixed ABBA order
+(FOCUS, RELAX, RELAX, FOCUS, FOCUS, RELAX, RELAX, FOCUS) with 3 s between them.
+
+| Cue on screen | What you do |
+|---|---|
+| FOCUS, count back from N in sevens, silently | count back from N in steps of 7 in your head, eyes on the screen, until the cue changes |
+| RELAX, breathe slowly, eyes on the screen | breathe slowly, don't count or think about anything in particular |
+
+The kit runs the fan controller of `mind_state_control/main_att.py` (the same
+smoothing, fuzzy system, dead zone and PWM steps; see `FanController`) and sends
+`FAN:<pwm>` to the ESP32 once per second. Blinks are logged, but no servo
+command is sent during this run. The controller's every update is logged in
+`fan.csv`.
+
+**Fan controller correction.** While preparing this block we found that the
+original `fuzzy_logic_att.py` let two sign conventions cancel: its meditation
+rules gave high meditation a negative effect, and its conflict rules read a
+negative meditation effect as a reason to speed up, so high meditation sped the
+fan up. The meditation rules are corrected so that high meditation slows the fan,
+as the paper describes; the original is kept as `fuzzy_logic_att_original.py`.
+Both sessions use the corrected controller. No other part of the controller is
+changed, and nothing in it is changed after the data.
+
+**Who is in the fan result.** P01 and P03 both: the fan controller was not designed
+or tuned on any session data, so P01's pilot does not bias it.
+
+**Pre-stated test.** The ABBA order gives four adjacent FOCUS/RELAX pairs per run
+(blocks 1-2, 3-4, 5-6, 7-8). For each pair we compare the mean net effect (the
+fuzzy controller's command, positive = faster) of the FOCUS block with the RELAX
+block. The fan is reported as following the instructed state only if, pooled over
+P01 and P03, the FOCUS block is higher in at least 7 of the 8 pairs (one-sided
+sign test, p < 0.05). Otherwise the paper reports that the fan controller was not
+shown to follow the instructed state. Either way we also report, per participant
+and block, the eSense attention and meditation, the net effect and the PWM change,
+and how often the PWM sat at its 100 or 255 limit. The net effect is the primary
+measure because the PWM accumulates steps and can stay at a limit.

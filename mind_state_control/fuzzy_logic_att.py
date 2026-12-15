@@ -45,10 +45,14 @@ class MindStateControlSystem:
         effect['neutral'] = fuzz.trimf(effect.universe, [-0.3, 0, 0.3])
         effect['positive'] = fuzz.trimf(effect.universe, [0, 1, 1])
 
+        # Corrected (December 2026): the conflict resolver below reads a positive meditation effect as
+        # a pull towards slowing the fan (att neutral & med pos -> net neg). The original rules here
+        # gave high meditation a negative effect, so the two sign conventions cancelled and high
+        # meditation sped the fan up. The original is kept in fuzzy_logic_att_original.py.
         rules = [
-            ctrl.Rule(meditation['low'], effect['positive']),
+            ctrl.Rule(meditation['low'], effect['negative']),
             ctrl.Rule(meditation['medium'], effect['neutral']),
-            ctrl.Rule(meditation['high'], effect['negative']),
+            ctrl.Rule(meditation['high'], effect['positive']),
         ]
         return ctrl.ControlSystemSimulation(ctrl.ControlSystem(rules))
 

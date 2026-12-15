@@ -191,11 +191,13 @@ def load(d: Path):
             ev[c] = leg[c].reindex(ev.index)
         s["events"] = ev.reset_index()
     if (d / "FAILED.txt").exists():
-        raise SystemExit(f"{d.name}: this run stopped because the ESP32 connection was lost. "
+        raise SystemExit(f"{d.name}: this run is not valid ({(d / 'FAILED.txt').read_text().strip()}). "
                          f"Delete the folder and repeat the run.")
     if not (d / "meta.json").exists():
         raise SystemExit(f"{d.name}: this run never started (no meta.json). Delete the folder.")
     s["meta"] = json.loads((d / "meta.json").read_text())
+    if (d / "fan.csv").exists():
+        s["fan"] = pd.read_csv(d / "fan.csv")
     t = d / "tiredness.json"
     s["tired"] = json.loads(t.read_text()) if t.exists() else None
     s["dir"] = d
@@ -228,6 +230,78 @@ def latency(s):
     out["single_dispatch_mainpy_after_blink"] = [
         a["t_dispatch"] - a["t_blink"] for a in replay(ev, lambda r: True, packet_times=pk, interval=win(s)) if a["kind"] == "single"]
     return out
+
+
+def fan_blocks(s):
+    """One row per FOCUS/RELAX block: the controller's updates while the cue was on screen."""
+    f, rows = s["fan"], []
+    for _, c in s["cues"].iterrows():
+        on = f[(f.t >= c.t_onset) & (f.t <= c.t_offset)]
+        before = f[f.t < c.t_onset]
+        if on.empty:
+            continue
+        pwm0 = int(before.pwm.iloc[-1]) if len(before) else int(on.pwm.iloc[0])
+        rows.append({"run": s["dir"].name, "participant": s["meta"]["participant"], "block": int(c.trial),
+                     "cue": c.cue, "updates": len(on), "attention": on.attention.mean(),
+                     "meditation": on.meditation.mean(), "net_effect": on.net_effect.mean(),
+                     "faster": int((on.action == "faster").sum()), "slower": int((on.action == "slower").sum()),
+                     "pwm_start": pwm0, "pwm_end": int(on.pwm.iloc[-1]), "pwm_change": int(on.pwm.iloc[-1]) - pwm0,
+                     "at_limit": float(on.pwm.isin([100, 255]).mean())})
+    return pd.DataFrame(rows)
+
+
+def fan_section(fan, js):
+    from scipy.stats import binomtest
+    df = pd.concat([fan_blocks(s) for s in fan], ignore_index=True)
+    md = ["## Fan block (60 s FOCUS / RELAX, PROTOCOL.md I)", "",
+          "Means over the controller's once-per-second updates while each cue was on screen. "
+          "Net effect is the fuzzy controller's command (positive = faster).", "",
+          "| participant | cue | blocks | eSense attention | eSense meditation | net effect | "
+          "PWM change per block | updates at the 100/255 limit |", "|---|---|---|---|---|---|---|---|"]
+    for (p, c), g in df.groupby(["participant", "cue"]):
+        md.append(f"| {p} | {c} | {len(g)} | {g.attention.mean():.1f} | {g.meditation.mean():.1f} | "
+                  f"{g.net_effect.mean():+.2f} | {g.pwm_change.mean():+.1f} | {g.at_limit.mean():.0%} |")
+    md += ["", "Per participant, FOCUS minus RELAX (blocks averaged):", ""]
+    res = {"blocks": df.to_dict("records"), "participants": {}}
+    for p, g in df.groupby("participant"):
+        F, Rl = g[g.cue == "FOCUS"], g[g.cue == "RELAX"]
+        d = {k: float(F[k].mean() - Rl[k].mean()) for k in ("attention", "meditation", "net_effect", "pwm_change")}
+        res["participants"][p] = d
+        md.append(f"- {p}: attention {d['attention']:+.1f}, meditation {d['meditation']:+.1f}, "
+                  f"net effect {d['net_effect']:+.2f}, PWM change {d['pwm_change']:+.1f}")
+    # blocks whose net effect points the instructed way: FOCUS > 0 (faster), RELAX < 0 (slower)
+    ok = int(((df.cue == "FOCUS") & (df.net_effect > 0)).sum() + ((df.cue == "RELAX") & (df.net_effect < 0)).sum())
+    n = len(df)
+    p = binomtest(ok, n, 0.5, alternative="greater").pvalue if n else float("nan")
+    # PROTOCOL.md I: the ABBA order gives four FOCUS/RELAX pairs per run: blocks (1,2), (3,4), (5,6), (7,8)
+    pairs = []
+    for run, g in df.groupby("run"):
+        g = g.set_index("block")
+        for a, b in ((1, 2), (3, 4), (5, 6), (7, 8)):
+            if a in g.index and b in g.index:
+                f_, r_ = (g.loc[a], g.loc[b]) if g.loc[a].cue == "FOCUS" else (g.loc[b], g.loc[a])
+                pairs.append({"run": run, "participant": f_.participant, "blocks": f"{a},{b}",
+                              "net_focus": float(f_.net_effect), "net_relax": float(r_.net_effect),
+                              "focus_higher": bool(f_.net_effect > r_.net_effect)})
+    k = sum(p_["focus_higher"] for p_ in pairs)
+    pp = binomtest(k, len(pairs), 0.5, alternative="greater").pvalue if pairs else float("nan")
+    per = {p_: (sum(x["focus_higher"] for x in pairs if x["participant"] == p_),
+                sum(1 for x in pairs if x["participant"] == p_)) for p_ in sorted({x["participant"] for x in pairs})}
+    md += ["", "**Pre-stated test (PROTOCOL.md I):** adjacent FOCUS/RELAX pairs in which the FOCUS block has the higher "
+               f"mean net effect, pooled: {k}/{len(pairs)}; one-sided sign test p = {pp:.3g} "
+               f"({'; '.join(f'{q}: {a}/{b}' for q, (a, b) in per.items())})."]
+    res["pairs"] = {"k": k, "n": len(pairs), "p_one_sided": pp, "per_participant": per, "rows": pairs}
+    md += ["", f"Blocks whose mean net effect points the instructed way (FOCUS faster, RELAX slower), pooled: "
+               f"{fmt(ok, n)}; one-sided sign test against chance p = {p:.3g}.", ""]
+    md += ["| run | block | cue | attention | meditation | net effect | faster / slower updates | PWM start -> end |",
+           "|---|---|---|---|---|---|---|---|"]
+    for _, r in df.iterrows():
+        md.append(f"| {r.run} | {r.block} | {r.cue} | {r.attention:.1f} | {r.meditation:.1f} | {r.net_effect:+.2f} | "
+                  f"{r.faster} / {r.slower} | {r.pwm_start} -> {r.pwm_end} |")
+    md.append("")
+    res["instructed_direction"] = {"k": ok, "n": n, "p_one_sided": p}
+    js["fan"] = res
+    return md
 
 
 def main():
@@ -328,6 +402,11 @@ def main():
             js["safety"][s["dir"].name] = {"sent": sent, "refused": refused, "moved": moved}
         md.append("")
 
+    # ---- fan block (PROTOCOL.md I): does the fan controller follow FOCUS and RELAX?
+    fan = [s for s in sessions if s["meta"]["block"] == "fan"]
+    if fan:
+        md += fan_section(fan, js)
+
     md += ["## Runs and self-rated tiredness", "",
            "| run | gate | double-blink window | trials completed | tiredness (1 = not at all, 5 = very) |",
            "|---|---|---|---|---|"]
@@ -354,6 +433,8 @@ def main():
     md += ["## Latency (live run)", ""]
     lat = {}
     for s in sessions:
+        if s["meta"]["block"] == "fan":   # no servo commands are sent in the fan block
+            continue
         for k, v in latency(s).items():
             lat.setdefault(k, []).extend(v)
     labels = {
@@ -368,7 +449,8 @@ def main():
     for k, lab in labels.items():
         md.append(f"- {lab}: {describe(lat.get(k, []))}")
     js["latency_s"] = {k: [float(x) for x in v] for k, v in lat.items()}
-    if not any(len(v) for k, v in lat.items() if k.startswith("ack")):
+    if (any(s["meta"]["block"] in ("detection", "task") for s in sessions)
+            and not any(len(v) for k, v in lat.items() if k.startswith("ack"))):
         md.append("- no ESP32 acknowledgments found: was the firmware patch flashed?")
 
     # ---- the model's inputs as deployed
