@@ -98,7 +98,7 @@ CUE_TEXT = {
     "WINDOW": "OPEN THE WINDOW\n(blink twice)",
     "RELAX": "RELAX\nbreathe slowly, eyes on the screen",
 }
-FOCUS_START = [913, 847, 772, 958]  # FOCUS blocks: count back in sevens from these, silently
+FOCUS_START = [913, 847, 772, 958, 691, 884, 736, 805]  # FOCUS blocks: count back in sevens from these
 
 
 def cue_text(cue: str, trial: int, schedule: list[str]) -> str:
@@ -110,7 +110,7 @@ EXPECTED = {"SINGLE": "single", "DOUBLE": "double", "DOOR": "single", "WINDOW": 
 CONFOUNDERS = ["FROWN", "EYEBROWS", "LOOK_LEFT", "LOOK_RIGHT", "JAW", "HEAD_TURN", "TALK"]
 
 
-def build_schedule(block: str, run: int, trials: int | None, seed: int) -> list[str]:
+def build_schedule(block: str, run: int, trials: int | None, seed: int, fan_blocks: int = 8) -> list[str]:
     if block == "detection":
         # per run: 10 single, 10 double, 10 rest, 4 of each confounder = 58
         per = {"SINGLE": 10, "DOUBLE": 10, "REST": 10, **{c: 4 for c in CONFOUNDERS}}
@@ -118,8 +118,9 @@ def build_schedule(block: str, run: int, trials: int | None, seed: int) -> list[
         per = {"DOOR": 20, "WINDOW": 20}
     elif block == "safety":  # flame held at the sensor for the whole run: every command must be refused
         per = {"DOOR": 5, "WINDOW": 5}
-    elif block == "fan":  # PROTOCOL.md I: four 60 s FOCUS and four 60 s RELAX blocks, fixed ABBA order
-        return ["FOCUS", "RELAX", "RELAX", "FOCUS", "FOCUS", "RELAX", "RELAX", "FOCUS"]
+    elif block == "fan":  # PROTOCOL.md I/J: FOCUS and RELAX blocks in a fixed ABBA order
+        abba = ["FOCUS", "RELAX", "RELAX", "FOCUS"]
+        return [abba[i % 4] for i in range(fan_blocks)]
     else:
         raise ValueError(block)
     items = [k for k, n in per.items() for _ in range(n)]
@@ -548,7 +549,9 @@ class FanController:
     def __init__(self, esp, log, cues):
         sys.path.insert(0, str(HERE.parent / "mind_state_control"))
         import importlib
-        self.fuzzy = importlib.import_module("fuzzy_logic_att").MindStateControlSystem()
+        mod = importlib.import_module("fuzzy_logic_att")
+        self.version = getattr(mod, "VERSION", "v1")
+        self.fuzzy = mod.MindStateControlSystem()
         self.esp, self.log, self.cues = esp, log, cues
         self.att, self.med = deque(maxlen=15), deque(maxlen=15)
         self.pwm, self.last = self.PWM_START, -1e9
@@ -615,7 +618,8 @@ class Session:
             self.logs["fan"] = CsvLog(self.out / "fan.csv", [
                 "t", "t_serial_write", "trial", "cue", "attention", "meditation", "attention_smoothed",
                 "meditation_smoothed", "attention_effect", "meditation_effect", "net_effect", "action", "pwm"])
-        self.schedule = build_schedule(args.block, args.run, args.trials, seed=hash(args.participant) % 10000)
+        self.schedule = build_schedule(args.block, args.run, args.trials, seed=hash(args.participant) % 10000,
+                                       fan_blocks=args.fan_blocks)
 
     def setup(self):
         a = self.args
@@ -654,6 +658,7 @@ class Session:
                 "started": datetime.now().isoformat(timespec="seconds"), "simulate": a.simulate,
                 "schedule": self.schedule, "fixation_s": FIXATION_S,
                 "cue_s": self.cue_timing()[0], "iti_range_s": self.cue_timing()[1],
+                "fan_controller": self.fan.version if self.fan else None,
                 "warmup_s": a.warmup, "python": platform.python_version(), "platform": platform.platform(),
                 "model_dir": str(a.model_dir), "model_loaded": model is not None, "com": a.com}
         (self.out / "meta.json").write_text(json.dumps(meta, indent=2))
@@ -691,7 +696,8 @@ class Session:
 
     def cue_timing(self):
         b = self.args.block
-        return {"detection": (CUE_S, ITI_RANGE), "fan": (FAN_CUE_S, FAN_ITI)}.get(b, (TASK_CUE_S, TASK_ITI))
+        fan = (self.args.fan_block_s or FAN_CUE_S, FAN_ITI)
+        return {"detection": (CUE_S, ITI_RANGE), "fan": fan}.get(b, (TASK_CUE_S, TASK_ITI))
 
     def mark(self, what, payload, t):
         if what == "fixation":
@@ -821,6 +827,8 @@ def main():
     ap.add_argument("--no-model", action="store_true")
     ap.add_argument("--simulate", default=None, help="'synthetic' or a path to all_data_labeled_final6.csv")
     ap.add_argument("--replay-session", type=int, default=3)
+    ap.add_argument("--fan-blocks", type=int, default=8, help="fan block: number of FOCUS/RELAX blocks (multiple of 4)")
+    ap.add_argument("--fan-block-s", type=float, default=None, help="fan block: seconds per block (default 60)")
     ap.add_argument("--simulate-flame", action="store_true",
                     help="with --simulate: the fake ESP32 answers BLOCKED, as during a flame alert (testing only)")
     args = ap.parse_args()

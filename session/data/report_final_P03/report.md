@@ -74,7 +74,7 @@ Live gate setting per task session (what actually drove the servos):
 |---|---|---|---|
 | P03_safety_corrected_20261216_152903 | 21 | 21 | 0 |
 
-## Fan block (60 s FOCUS / RELAX, PROTOCOL.md I)
+## Fan block (FOCUS / RELAX, PROTOCOL.md I and J)
 
 Means over the controller's once-per-second updates while each cue was on screen. Net effect is the fuzzy controller's command (positive = faster).
 
@@ -87,7 +87,11 @@ Per participant, FOCUS minus RELAX (blocks averaged):
 
 - P03: attention +10.4, meditation -9.2, net effect +0.20, PWM change +11.2
 
-**Pre-stated test (PROTOCOL.md I):** adjacent FOCUS/RELAX pairs in which the FOCUS block has the higher mean net effect, pooled: 4/4; one-sided sign test p = 0.0625 (P03: 4/4).
+**Pre-stated test (PROTOCOL.md I, J):** adjacent FOCUS/RELAX pairs in which the FOCUS block has the higher mean net effect, pooled: 4/4; one-sided sign test p = 0.0625 (P03: 4/4).
+
+**Fan direction (PROTOCOL.md J):** mean PWM change per block:
+- P03: FOCUS +11.2 (rose in 1/4 blocks), RELAX +0.0 (fell in 0/4 blocks): not met
+- fan controller version(s) in these runs: v1
 
 Blocks whose mean net effect points the instructed way (FOCUS faster, RELAX slower), pooled: 4/8 = 50% [22-78]; one-sided sign test against chance p = 0.637.
 

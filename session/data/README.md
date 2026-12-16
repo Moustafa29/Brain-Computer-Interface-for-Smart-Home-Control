@@ -12,7 +12,7 @@ event and each decision path's view of it), `actions.csv` (servo commands sent),
 | `final_P03/` | P03, 26-year-old woman, first use of the system. Final system as frozen in protocol section I (commit `ae106d9`); shortened session: two detection runs, task runs gate off then corrected, fan run, safety run. 16 December 2026. The safety run is valid on the third attempt: in the first two the flame was taken away from the sensor before the run ended, and the kit stopped them (both deleted, not reported) |
 | `excluded/` | P02's safety run: the flame alert was not active when the commands arrived (every reply is a plain `ACK`, none `BLOCKED`), so it does not test the interlock and is not reported |
 | `report_pilot_P01/` | `analyze_session.py` report on the pilot, and `pilot_analysis.md` (why double blinks failed, the window what-if, the information available to a model) |
-| `report_final_P03/` | `analyze_session.py` report on P03, and `rule_H_cue_model_P02_P03.md` (PROTOCOL.md H judged on P02 and P03 pooled, as section I fixes) |
+| `report_final_P03/` | `analyze_session.py` report on P03, `rule_H_cue_model_P02_P03.md` (PROTOCOL.md H judged on P02 and P03 pooled, as section I fixes), and `fan_v2_replay.md` (her fan input replayed through controller v1 and v2: the reason for v2, PROTOCOL.md J) |
 | `report_final_P02/` | `analyze_session.py` report on the final session, and `rule_H_cue_model.md` (the cue-trained CNN-BiLSTM judged by PROTOCOL.md H) |
 
 Not included: practice runs, and runs stopped for a technical reason before they were

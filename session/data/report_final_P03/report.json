@@ -1283,6 +1283,15 @@
         }
       ]
     },
+    "direction": {
+      "P03": {
+        "focus_mean": 11.25,
+        "relax_mean": 0.0,
+        "focus_up": 1,
+        "relax_down": 0,
+        "met": false
+      }
+    },
     "instructed_direction": {
       "k": 4,
       "n": 8,

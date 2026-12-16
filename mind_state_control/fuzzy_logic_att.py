@@ -1,3 +1,5 @@
+VERSION = "v2"
+
 import numpy as np
 import skfuzzy as fuzz
 from skfuzzy import control as ctrl
@@ -25,9 +27,13 @@ class MindStateControlSystem:
         effect['neutral'] = fuzz.trimf(effect.universe, [-0.3, 0, 0.3])
         effect['positive'] = fuzz.trimf(effect.universe, [0, 1, 1])
 
+        # v2 (16 December 2026, session/PROTOCOL.md J): medium attention is neutral, as NeuroSky
+        # defines eSense 40-60, and low attention slows the fan, mirroring the meditation rules.
+        # In v1 medium attention already sped the fan up, so at ordinary attention levels the PWM
+        # climbed to its maximum and stayed there (P03's fan run). v1: fuzzy_logic_att_v1.py.
         rules = [
-            ctrl.Rule(attention['low'], effect['neutral']),
-            ctrl.Rule(attention['medium'], effect['positive']),
+            ctrl.Rule(attention['low'], effect['negative']),
+            ctrl.Rule(attention['medium'], effect['neutral']),
             ctrl.Rule(attention['high'], effect['positive']),
         ]
         return ctrl.ControlSystemSimulation(ctrl.ControlSystem(rules))

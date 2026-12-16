@@ -253,7 +253,7 @@ def fan_blocks(s):
 def fan_section(fan, js):
     from scipy.stats import binomtest
     df = pd.concat([fan_blocks(s) for s in fan], ignore_index=True)
-    md = ["## Fan block (60 s FOCUS / RELAX, PROTOCOL.md I)", "",
+    md = ["## Fan block (FOCUS / RELAX, PROTOCOL.md I and J)", "",
           "Means over the controller's once-per-second updates while each cue was on screen. "
           "Net effect is the fuzzy controller's command (positive = faster).", "",
           "| participant | cue | blocks | eSense attention | eSense meditation | net effect | "
@@ -273,11 +273,12 @@ def fan_section(fan, js):
     ok = int(((df.cue == "FOCUS") & (df.net_effect > 0)).sum() + ((df.cue == "RELAX") & (df.net_effect < 0)).sum())
     n = len(df)
     p = binomtest(ok, n, 0.5, alternative="greater").pvalue if n else float("nan")
-    # PROTOCOL.md I: the ABBA order gives four FOCUS/RELAX pairs per run: blocks (1,2), (3,4), (5,6), (7,8)
+    # PROTOCOL.md I/J: the ABBA order gives FOCUS/RELAX pairs: blocks (1,2), (3,4), (5,6), ...
     pairs = []
     for run, g in df.groupby("run"):
         g = g.set_index("block")
-        for a, b in ((1, 2), (3, 4), (5, 6), (7, 8)):
+        for a in range(1, int(g.index.max()), 2):
+            b = a + 1
             if a in g.index and b in g.index:
                 f_, r_ = (g.loc[a], g.loc[b]) if g.loc[a].cue == "FOCUS" else (g.loc[b], g.loc[a])
                 pairs.append({"run": run, "participant": f_.participant, "blocks": f"{a},{b}",
@@ -287,10 +288,23 @@ def fan_section(fan, js):
     pp = binomtest(k, len(pairs), 0.5, alternative="greater").pvalue if pairs else float("nan")
     per = {p_: (sum(x["focus_higher"] for x in pairs if x["participant"] == p_),
                 sum(1 for x in pairs if x["participant"] == p_)) for p_ in sorted({x["participant"] for x in pairs})}
-    md += ["", "**Pre-stated test (PROTOCOL.md I):** adjacent FOCUS/RELAX pairs in which the FOCUS block has the higher "
+    md += ["", "**Pre-stated test (PROTOCOL.md I, J):** adjacent FOCUS/RELAX pairs in which the FOCUS block has the higher "
                f"mean net effect, pooled: {k}/{len(pairs)}; one-sided sign test p = {pp:.3g} "
                f"({'; '.join(f'{q}: {a}/{b}' for q, (a, b) in per.items())})."]
     res["pairs"] = {"k": k, "n": len(pairs), "p_one_sided": pp, "per_participant": per, "rows": pairs}
+    # PROTOCOL.md J, second condition: the fan itself speeds up in FOCUS and slows down in RELAX
+    md += ["", "**Fan direction (PROTOCOL.md J):** mean PWM change per block:"]
+    res["direction"] = {}
+    for q, g in df.groupby("participant"):
+        f_, r_ = g[g.cue == "FOCUS"].pwm_change, g[g.cue == "RELAX"].pwm_change
+        up, down = int((f_ > 0).sum()), int((r_ < 0).sum())
+        ok_dir = bool(f_.mean() > 0 > r_.mean())
+        res["direction"][q] = {"focus_mean": float(f_.mean()), "relax_mean": float(r_.mean()),
+                               "focus_up": up, "relax_down": down, "met": ok_dir}
+        md.append(f"- {q}: FOCUS {f_.mean():+.1f} (rose in {up}/{len(f_)} blocks), RELAX {r_.mean():+.1f} "
+                  f"(fell in {down}/{len(r_)} blocks): {'met' if ok_dir else 'not met'}")
+    ctrl_v = sorted({str(s["meta"].get("fan_controller") or "v1") for s in fan})
+    md.append(f"- fan controller version(s) in these runs: {', '.join(ctrl_v)}")
     md += ["", f"Blocks whose mean net effect points the instructed way (FOCUS faster, RELAX slower), pooled: "
                f"{fmt(ok, n)}; one-sided sign test against chance p = {p:.3g}.", ""]
     md += ["| run | block | cue | attention | meditation | net effect | faster / slower updates | PWM start -> end |",

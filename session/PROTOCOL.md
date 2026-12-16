@@ -343,3 +343,57 @@ shown to follow the instructed state. Either way we also report, per participant
 and block, the eSense attention and meditation, the net effect and the PWM change,
 and how often the PWM sat at its 100 or 255 limit. The net effect is the primary
 measure because the PWM accumulates steps and can stay at a limit.
+
+---
+
+## J. Fan controller v2 and P01's short session (fixed 16 December 2026, after P03, before P01)
+
+**What P03 showed.** P03's fan run (controller v1, section I) followed the instruction
+in the controller's command: the net effect was higher in FOCUS than in RELAX in all
+4 pairs, and her eSense attention was higher in FOCUS (+10) and meditation higher
+in RELAX (+9). But the fan itself did not slow down: v1 treats medium attention as
+a reason to speed up, so at ordinary attention levels the PWM climbed to 255 and
+stayed there (95-100% of updates at the limit).
+
+**Controller v2.** One change in `mind_state_control/fuzzy_logic_att.py`: medium
+attention is neutral and low attention slows the fan, so the attention rules mirror
+the meditation rules. NeuroSky defines eSense values of 40-60 as neutral, which is the
+reason for the change; nothing in it is fitted to P03's numbers. v1 is kept as
+`fuzzy_logic_att_v1.py`. Every run now records the controller version in `meta.json`.
+
+**P03 is not evidence for v2.** v2 was written after looking at P03's fan run.
+`evaluation/revision/scripts/fan_v2_replay.py` replays her recorded attention and
+meditation through v1 and v2; it is reported only as the reason for the change. P03's
+fan result is reported as v1. The v1 test of section I (8 pairs over P01 and P03)
+is not completed, because P01 now tests v2; this is said in the paper.
+
+**P01's session (supersedes P01's part of section I).** P01 already knows the system,
+so his session is short, about 20 minutes, with the LCD out of his view as for P03:
+
+| # | Run | Time |
+|---|---|---|
+| 1 | task, gate corrected: the same person before (pilot) and after (final system) | ~5 min |
+| | *break, 2-3 minutes, headset stays on* | |
+| 2 | fan, controller v2: 16 blocks of 45 s (8 FOCUS/RELAX pairs) | ~14 min |
+
+```
+python mindassist_session.py --participant P01 --block task --gate corrected --com COM5
+python mindassist_session.py --participant P01 --block fan --fan-blocks 16 --fan-block-s 45 --com COM5
+```
+
+No detection runs and no safety run (P03's safety run is valid). P01's task run is
+compared with his pilot task runs at the same gate setting, and is not pooled with
+P02 and P03 (section I).
+
+**Pre-stated test of v2, on P01's fan run.**
+
+1. In at least 7 of the 8 adjacent FOCUS/RELAX pairs, the FOCUS block has the higher
+   mean net effect (one-sided sign test, p = 0.035).
+2. The fan itself follows the instruction: the mean PWM change per block is positive
+   over the FOCUS blocks and negative over the RELAX blocks.
+
+Both met: the paper reports that the fan speeds up when the user focuses and slows
+down when they relax. Only 1 met: the controller follows the user's state but the fan
+speed does not reliably follow it. Neither: the fan control was not shown to follow
+the user's state. Either way the per-block table (attention, meditation, net effect,
+PWM, time at the limits) is reported, and nothing in v2 is changed after P01's data.

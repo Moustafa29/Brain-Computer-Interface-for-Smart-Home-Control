@@ -275,6 +275,7 @@ mind_state_control/
   att_rel_model.ipynb            mind-state classifier training and evaluation
   main_att.py                    real-time fan control
   fuzzy_logic_att.py             attention and meditation to fan speed
+  fuzzy_logic_att_v1.py          v1: meditation sign fixed, medium attention still speeds up (P03's run)
   fuzzy_logic_att_original.py    the fan controller before the meditation sign fix
   best_eeg_cnn_bilstm.h5         trained dual-output model
   feature_cols.json, le_att_classes.npy, le_rel_classes.npy
