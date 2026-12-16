@@ -145,8 +145,12 @@ The `blinkType` column holds one of three classes:
 
 `blinkStrength >= 60` agrees with `blinkType > 0` on 100% of samples, so blink
 versus no blink is decided entirely by the threshold, and `blinkStrength` is
-also one of the model's twelve input columns. Fuzzy confidence at strength 60
-is 0.560, so a gate below that value cannot reject a genuine event.
+also one of the model's twelve input columns. The corrected fuzzy gate
+(`blink_control/fuzzy_logic.py`) gives a confidence of exactly 0.60 at strength
+60 and never less above it, so the default gate of 0.60 accepts every event the
+threshold accepts; the original gate (`fuzzy_logic_original.py`) gave 0.560.
+The labels use a 1 s pairing window; the live controller uses 2.5 s, chosen from
+the pilot session (`session/PROTOCOL.md` G).
 
 ### Attention and relaxation level
 
@@ -213,18 +217,22 @@ safety controller, driving the servos and fan and running the keypad lock and
 hazard alarms. The headset emits roughly one sample per second (mean interval
 0.98 s), so a 20-sample window spans about 19.6 seconds.
 
-**Blinks open the door and window** (`blink_control/main.py`). A single blink
-turns the door servo to 90°; a double blink, two blinks inside the timing
-window, turns the window servo. A scikit-fuzzy system scores the confidence of
-each blink from its strength.
+**Blinks open the door and window** (`blink_control/main.py`). A blink with
+strength of 60 or more is an event; a scikit-fuzzy gate scores its confidence
+from its strength and ignores it below the gate value (0.60 by default). Two
+accepted events within 2.5 s are a double blink and open the window at once; a
+single event opens the door when the 2.5 s window has passed with no second one.
 
 **Mental state sets the fan speed** (`mind_state_control/main_att.py`).
 Attention and meditation are smoothed over 15 samples and passed through a
-scikit-fuzzy controller that weighs the two against each other and steps the
-fan's PWM up or down.
+scikit-fuzzy controller that steps the fan's PWM up or down: high attention
+speeds it up, high meditation slows it down, and medium values of either are
+neutral, as NeuroSky defines eSense values of 40-60. This is controller v2; the
+earlier versions are kept beside it (`fuzzy_logic_att_v1.py`,
+`fuzzy_logic_att_original.py`).
 
-Both trained models run on the live stream and print their predictions to the
-console as the controllers operate.
+Both trained models run on the live stream and log their predictions beside
+each action; neither drives an actuator.
 
 ### Hardware
 
@@ -278,6 +286,15 @@ python main_att.py    # attention and meditation control the fan
 Use Python 3.12 or earlier: the controllers use `telnetlib`, which was removed
 in Python 3.13. `requirements.txt` also covers the training notebooks, which
 read their CSV from the working directory.
+
+To run a cued session on the hardware (detection, task, fan or safety run) and
+score it, see [`session/PROTOCOL.md`](session/PROTOCOL.md):
+
+```bash
+cd session
+python mindassist_session.py --participant P04 --block task --gate corrected --com COM5
+python analyze_session.py "sessions/P04_*" --out report_P04
+```
 
 To reproduce the cross-session evaluation, run from the repository root:
 
