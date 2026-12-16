@@ -1,7 +1,8 @@
 # `ijies-revision` branch
 
 Work for the resubmission of IJIES paper 20266758 (*MindAssist*), answering
-the two reviewers' comments. `master` is unchanged; everything is here.
+the two reviewers' comments. `master` now points to the same commit as this
+branch, so both show the revised work.
 
 ## What changed
 
