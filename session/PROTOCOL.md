@@ -245,8 +245,35 @@ the deployed system.
 `mind_state_control/`, `arduino/final_esp32.ino`, the corrected gate and the 2.5 s
 window are not changed until both sessions are complete. No veto (`--veto` is not used).
 
-**Runs.** Each participant does runs 1-6 of section C (with their own code, P03 or
-P01), then the fan run (run 7, below), then the safety run of section G (run 8).
+**Runs (shortened, fixed 16 December 2026, before either session).** With the fan
+and safety runs added, the full section C session would take about 70 minutes, and
+tiredness alone can lower the results. Runs 5 and 6 of section C (the second
+off/corrected task pair) are therefore dropped; the gate order is instead
+counterbalanced across the two participants. About 45 minutes with breaks:
+
+| # | P03 | P01 | Time |
+|---|---|---|---|
+| 1 | detection, run 1 | detection, run 1 | ~6 min |
+| 2 | detection, run 2 | detection, run 2 | ~6 min |
+| 3 | task, gate off | task, gate corrected | ~5 min |
+| 4 | task, gate corrected | task, gate off | ~5 min |
+| 5 | fan (below) | fan (below) | ~9 min |
+| 6 | safety (section G) | safety (section G) | ~2.5 min |
+
+Commands for P03 (for P01, replace the code and swap the gate of runs 3 and 4):
+
+```
+python mindassist_session.py --participant P03 --block detection --run 1 --gate corrected --com COM5
+python mindassist_session.py --participant P03 --block detection --run 2 --gate corrected --com COM5
+python mindassist_session.py --participant P03 --block task --gate off --com COM5
+python mindassist_session.py --participant P03 --block task --gate corrected --com COM5
+python mindassist_session.py --participant P03 --block fan --com COM5
+python mindassist_session.py --participant P03 --block safety --gate corrected --com COM5
+```
+
+Breaks of 2-3 minutes after runs 2 and 4, headset on. Each participant therefore
+gives 40 door and 40 window trials (20 per gate setting) instead of P02's 80 and 80;
+results are reported per participant, so the smaller number shows as a wider interval.
 
 **Who is in which result.**
 
@@ -279,14 +306,8 @@ repeat is noted; every complete run is reported.
 
 ### Fan block (added to section I on 15 December 2026, before either session)
 
-Each participant does one fan run after runs 1-6 and before the safety run, so
-their order is: runs 1-6, **run 7 fan**, run 8 safety:
-
-```
-python mindassist_session.py --participant P03 --block fan --com COM5
-```
-
-About 9 minutes: 30 s settling, then eight 60 s blocks in a fixed ABBA order
+Each participant does one fan run (run 5) after the task runs and before the
+safety run. About 9 minutes: 30 s settling, then eight 60 s blocks in a fixed ABBA order
 (FOCUS, RELAX, RELAX, FOCUS, FOCUS, RELAX, RELAX, FOCUS) with 3 s between them.
 
 | Cue on screen | What you do |
