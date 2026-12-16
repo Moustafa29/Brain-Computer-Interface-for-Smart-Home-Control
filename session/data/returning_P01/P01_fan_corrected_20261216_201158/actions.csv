@@ -1,0 +1,3 @@
+t_decision,t_serial_write,kind,target,gate_mode,dispatch,event_ids,t_last_event
+25.9335,,single,DOOR,corrected,timer:not_sent,1,23.4311
+28.6588,,double,WINDOW,corrected,pair:not_sent,2;3,28.5467

@@ -1,0 +1,1129 @@
+{
+  "sessions": [],
+  "task": {
+    "rule (no gate)": {
+      "single_hit": [
+        18,
+        20
+      ],
+      "single_wrong_type": [
+        0,
+        20
+      ],
+      "single_miss": [
+        2,
+        20
+      ],
+      "double_hit": [
+        20,
+        20
+      ],
+      "double_wrong_type": [
+        0,
+        20
+      ],
+      "double_miss": [
+        0,
+        20
+      ],
+      "rest_false_activation": [
+        0,
+        0
+      ],
+      "confounder_false_activation": [
+        0,
+        0
+      ],
+      "fa_FROWN": [
+        0,
+        0
+      ],
+      "fa_EYEBROWS": [
+        0,
+        0
+      ],
+      "fa_LOOK_LEFT": [
+        0,
+        0
+      ],
+      "fa_LOOK_RIGHT": [
+        0,
+        0
+      ],
+      "fa_JAW": [
+        0,
+        0
+      ],
+      "fa_HEAD_TURN": [
+        0,
+        0
+      ],
+      "fa_TALK": [
+        0,
+        0
+      ],
+      "trial_accuracy": [
+        38,
+        40
+      ],
+      "unprompted_actions": 2,
+      "unprompted_per_min": 0.382077021633201
+    },
+    "rule + deployed gate 0.60": {
+      "single_hit": [
+        18,
+        20
+      ],
+      "single_wrong_type": [
+        0,
+        20
+      ],
+      "single_miss": [
+        2,
+        20
+      ],
+      "double_hit": [
+        19,
+        20
+      ],
+      "double_wrong_type": [
+        1,
+        20
+      ],
+      "double_miss": [
+        0,
+        20
+      ],
+      "rest_false_activation": [
+        0,
+        0
+      ],
+      "confounder_false_activation": [
+        0,
+        0
+      ],
+      "fa_FROWN": [
+        0,
+        0
+      ],
+      "fa_EYEBROWS": [
+        0,
+        0
+      ],
+      "fa_LOOK_LEFT": [
+        0,
+        0
+      ],
+      "fa_LOOK_RIGHT": [
+        0,
+        0
+      ],
+      "fa_JAW": [
+        0,
+        0
+      ],
+      "fa_HEAD_TURN": [
+        0,
+        0
+      ],
+      "fa_TALK": [
+        0,
+        0
+      ],
+      "trial_accuracy": [
+        37,
+        40
+      ],
+      "unprompted_actions": 2,
+      "unprompted_per_min": 0.382077021633201
+    },
+    "rule + corrected gate 0.60": {
+      "single_hit": [
+        18,
+        20
+      ],
+      "single_wrong_type": [
+        0,
+        20
+      ],
+      "single_miss": [
+        2,
+        20
+      ],
+      "double_hit": [
+        20,
+        20
+      ],
+      "double_wrong_type": [
+        0,
+        20
+      ],
+      "double_miss": [
+        0,
+        20
+      ],
+      "rest_false_activation": [
+        0,
+        0
+      ],
+      "confounder_false_activation": [
+        0,
+        0
+      ],
+      "fa_FROWN": [
+        0,
+        0
+      ],
+      "fa_EYEBROWS": [
+        0,
+        0
+      ],
+      "fa_LOOK_LEFT": [
+        0,
+        0
+      ],
+      "fa_LOOK_RIGHT": [
+        0,
+        0
+      ],
+      "fa_JAW": [
+        0,
+        0
+      ],
+      "fa_HEAD_TURN": [
+        0,
+        0
+      ],
+      "fa_TALK": [
+        0,
+        0
+      ],
+      "trial_accuracy": [
+        38,
+        40
+      ],
+      "unprompted_actions": 2,
+      "unprompted_per_min": 0.382077021633201
+    },
+    "rule + corrected gate 0.70": {
+      "single_hit": [
+        16,
+        20
+      ],
+      "single_wrong_type": [
+        0,
+        20
+      ],
+      "single_miss": [
+        4,
+        20
+      ],
+      "double_hit": [
+        18,
+        20
+      ],
+      "double_wrong_type": [
+        1,
+        20
+      ],
+      "double_miss": [
+        1,
+        20
+      ],
+      "rest_false_activation": [
+        0,
+        0
+      ],
+      "confounder_false_activation": [
+        0,
+        0
+      ],
+      "fa_FROWN": [
+        0,
+        0
+      ],
+      "fa_EYEBROWS": [
+        0,
+        0
+      ],
+      "fa_LOOK_LEFT": [
+        0,
+        0
+      ],
+      "fa_LOOK_RIGHT": [
+        0,
+        0
+      ],
+      "fa_JAW": [
+        0,
+        0
+      ],
+      "fa_HEAD_TURN": [
+        0,
+        0
+      ],
+      "fa_TALK": [
+        0,
+        0
+      ],
+      "trial_accuracy": [
+        34,
+        40
+      ],
+      "unprompted_actions": 0,
+      "unprompted_per_min": 0.0
+    },
+    "rule + corrected gate 0.80": {
+      "single_hit": [
+        0,
+        20
+      ],
+      "single_wrong_type": [
+        0,
+        20
+      ],
+      "single_miss": [
+        20,
+        20
+      ],
+      "double_hit": [
+        0,
+        20
+      ],
+      "double_wrong_type": [
+        0,
+        20
+      ],
+      "double_miss": [
+        20,
+        20
+      ],
+      "rest_false_activation": [
+        0,
+        0
+      ],
+      "confounder_false_activation": [
+        0,
+        0
+      ],
+      "fa_FROWN": [
+        0,
+        0
+      ],
+      "fa_EYEBROWS": [
+        0,
+        0
+      ],
+      "fa_LOOK_LEFT": [
+        0,
+        0
+      ],
+      "fa_LOOK_RIGHT": [
+        0,
+        0
+      ],
+      "fa_JAW": [
+        0,
+        0
+      ],
+      "fa_HEAD_TURN": [
+        0,
+        0
+      ],
+      "fa_TALK": [
+        0,
+        0
+      ],
+      "trial_accuracy": [
+        0,
+        40
+      ],
+      "unprompted_actions": 0,
+      "unprompted_per_min": 0.0
+    },
+    "rule + model veto": {
+      "single_hit": [
+        18,
+        20
+      ],
+      "single_wrong_type": [
+        0,
+        20
+      ],
+      "single_miss": [
+        2,
+        20
+      ],
+      "double_hit": [
+        17,
+        20
+      ],
+      "double_wrong_type": [
+        3,
+        20
+      ],
+      "double_miss": [
+        0,
+        20
+      ],
+      "rest_false_activation": [
+        0,
+        0
+      ],
+      "confounder_false_activation": [
+        0,
+        0
+      ],
+      "fa_FROWN": [
+        0,
+        0
+      ],
+      "fa_EYEBROWS": [
+        0,
+        0
+      ],
+      "fa_LOOK_LEFT": [
+        0,
+        0
+      ],
+      "fa_LOOK_RIGHT": [
+        0,
+        0
+      ],
+      "fa_JAW": [
+        0,
+        0
+      ],
+      "fa_HEAD_TURN": [
+        0,
+        0
+      ],
+      "fa_TALK": [
+        0,
+        0
+      ],
+      "trial_accuracy": [
+        35,
+        40
+      ],
+      "unprompted_actions": 1,
+      "unprompted_per_min": 0.1910385108166005
+    },
+    "rule + corrected gate + model veto": {
+      "single_hit": [
+        18,
+        20
+      ],
+      "single_wrong_type": [
+        0,
+        20
+      ],
+      "single_miss": [
+        2,
+        20
+      ],
+      "double_hit": [
+        17,
+        20
+      ],
+      "double_wrong_type": [
+        3,
+        20
+      ],
+      "double_miss": [
+        0,
+        20
+      ],
+      "rest_false_activation": [
+        0,
+        0
+      ],
+      "confounder_false_activation": [
+        0,
+        0
+      ],
+      "fa_FROWN": [
+        0,
+        0
+      ],
+      "fa_EYEBROWS": [
+        0,
+        0
+      ],
+      "fa_LOOK_LEFT": [
+        0,
+        0
+      ],
+      "fa_LOOK_RIGHT": [
+        0,
+        0
+      ],
+      "fa_JAW": [
+        0,
+        0
+      ],
+      "fa_HEAD_TURN": [
+        0,
+        0
+      ],
+      "fa_TALK": [
+        0,
+        0
+      ],
+      "trial_accuracy": [
+        35,
+        40
+      ],
+      "unprompted_actions": 1,
+      "unprompted_per_min": 0.1910385108166005
+    },
+    "rule + model veto, model picks type": {
+      "single_hit": [
+        18,
+        20
+      ],
+      "single_wrong_type": [
+        0,
+        20
+      ],
+      "single_miss": [
+        2,
+        20
+      ],
+      "double_hit": [
+        0,
+        20
+      ],
+      "double_wrong_type": [
+        20,
+        20
+      ],
+      "double_miss": [
+        0,
+        20
+      ],
+      "rest_false_activation": [
+        0,
+        0
+      ],
+      "confounder_false_activation": [
+        0,
+        0
+      ],
+      "fa_FROWN": [
+        0,
+        0
+      ],
+      "fa_EYEBROWS": [
+        0,
+        0
+      ],
+      "fa_LOOK_LEFT": [
+        0,
+        0
+      ],
+      "fa_LOOK_RIGHT": [
+        0,
+        0
+      ],
+      "fa_JAW": [
+        0,
+        0
+      ],
+      "fa_HEAD_TURN": [
+        0,
+        0
+      ],
+      "fa_TALK": [
+        0,
+        0
+      ],
+      "trial_accuracy": [
+        18,
+        40
+      ],
+      "unprompted_actions": 1,
+      "unprompted_per_min": 0.1910385108166005
+    }
+  },
+  "fan": {
+    "blocks": [
+      {
+        "run": "P01_fan_corrected_20261216_201158",
+        "participant": "P01",
+        "block": 1,
+        "cue": "FOCUS",
+        "updates": 29,
+        "attention": 66.75862068965517,
+        "meditation": 62.86206896551724,
+        "net_effect": 0.12551724137931033,
+        "faster": 13,
+        "slower": 3,
+        "pwm_start": 103,
+        "pwm_end": 134,
+        "pwm_change": 31,
+        "at_limit": 0.41379310344827586
+      },
+      {
+        "run": "P01_fan_corrected_20261216_201158",
+        "participant": "P01",
+        "block": 2,
+        "cue": "RELAX",
+        "updates": 26,
+        "attention": 55.84615384615385,
+        "meditation": 63.69230769230769,
+        "net_effect": -0.5099615384615384,
+        "faster": 3,
+        "slower": 19,
+        "pwm_start": 141,
+        "pwm_end": 100,
+        "pwm_change": -41,
+        "at_limit": 0.34615384615384615
+      },
+      {
+        "run": "P01_fan_corrected_20261216_201158",
+        "participant": "P01",
+        "block": 3,
+        "cue": "RELAX",
+        "updates": 27,
+        "attention": 55.44444444444444,
+        "meditation": 57.407407407407405,
+        "net_effect": -0.002,
+        "faster": 0,
+        "slower": 0,
+        "pwm_start": 100,
+        "pwm_end": 100,
+        "pwm_change": 0,
+        "at_limit": 1.0
+      },
+      {
+        "run": "P01_fan_corrected_20261216_201158",
+        "participant": "P01",
+        "block": 4,
+        "cue": "FOCUS",
+        "updates": 27,
+        "attention": 70.25925925925925,
+        "meditation": 45.77777777777778,
+        "net_effect": 1.0,
+        "faster": 27,
+        "slower": 0,
+        "pwm_start": 111,
+        "pwm_end": 246,
+        "pwm_change": 135,
+        "at_limit": 0.0
+      },
+      {
+        "run": "P01_fan_corrected_20261216_201158",
+        "participant": "P01",
+        "block": 5,
+        "cue": "FOCUS",
+        "updates": 28,
+        "attention": 50.964285714285715,
+        "meditation": 39.392857142857146,
+        "net_effect": 0.24807142857142855,
+        "faster": 7,
+        "slower": 0,
+        "pwm_start": 251,
+        "pwm_end": 255,
+        "pwm_change": 4,
+        "at_limit": 1.0
+      },
+      {
+        "run": "P01_fan_corrected_20261216_201158",
+        "participant": "P01",
+        "block": 6,
+        "cue": "RELAX",
+        "updates": 27,
+        "attention": 52.77777777777778,
+        "meditation": 56.148148148148145,
+        "net_effect": -0.15003703703703705,
+        "faster": 0,
+        "slower": 4,
+        "pwm_start": 255,
+        "pwm_end": 235,
+        "pwm_change": -20,
+        "at_limit": 0.8518518518518519
+      },
+      {
+        "run": "P01_fan_corrected_20261216_201158",
+        "participant": "P01",
+        "block": 7,
+        "cue": "RELAX",
+        "updates": 28,
+        "attention": 43.82142857142857,
+        "meditation": 64.60714285714286,
+        "net_effect": -1.0,
+        "faster": 0,
+        "slower": 28,
+        "pwm_start": 225,
+        "pwm_end": 100,
+        "pwm_change": -125,
+        "at_limit": 0.14285714285714285
+      },
+      {
+        "run": "P01_fan_corrected_20261216_201158",
+        "participant": "P01",
+        "block": 8,
+        "cue": "FOCUS",
+        "updates": 28,
+        "attention": 32.857142857142854,
+        "meditation": 46.42857142857143,
+        "net_effect": -0.4647142857142858,
+        "faster": 0,
+        "slower": 13,
+        "pwm_start": 100,
+        "pwm_end": 100,
+        "pwm_change": 0,
+        "at_limit": 1.0
+      },
+      {
+        "run": "P01_fan_corrected_20261216_201158",
+        "participant": "P01",
+        "block": 9,
+        "cue": "FOCUS",
+        "updates": 26,
+        "attention": 33.0,
+        "meditation": 46.30769230769231,
+        "net_effect": -0.7699615384615384,
+        "faster": 0,
+        "slower": 20,
+        "pwm_start": 100,
+        "pwm_end": 100,
+        "pwm_change": 0,
+        "at_limit": 1.0
+      },
+      {
+        "run": "P01_fan_corrected_20261216_201158",
+        "participant": "P01",
+        "block": 10,
+        "cue": "RELAX",
+        "updates": 29,
+        "attention": 36.10344827586207,
+        "meditation": 52.51724137931034,
+        "net_effect": -0.6205517241379309,
+        "faster": 0,
+        "slower": 18,
+        "pwm_start": 100,
+        "pwm_end": 100,
+        "pwm_change": 0,
+        "at_limit": 1.0
+      },
+      {
+        "run": "P01_fan_corrected_20261216_201158",
+        "participant": "P01",
+        "block": 11,
+        "cue": "RELAX",
+        "updates": 25,
+        "attention": 47.28,
+        "meditation": 63.32,
+        "net_effect": -0.48128,
+        "faster": 0,
+        "slower": 12,
+        "pwm_start": 100,
+        "pwm_end": 100,
+        "pwm_change": 0,
+        "at_limit": 1.0
+      },
+      {
+        "run": "P01_fan_corrected_20261216_201158",
+        "participant": "P01",
+        "block": 12,
+        "cue": "FOCUS",
+        "updates": 28,
+        "attention": 40.964285714285715,
+        "meditation": 42.642857142857146,
+        "net_effect": -0.35821428571428576,
+        "faster": 0,
+        "slower": 10,
+        "pwm_start": 100,
+        "pwm_end": 100,
+        "pwm_change": 0,
+        "at_limit": 1.0
+      },
+      {
+        "run": "P01_fan_corrected_20261216_201158",
+        "participant": "P01",
+        "block": 13,
+        "cue": "FOCUS",
+        "updates": 28,
+        "attention": 44.25,
+        "meditation": 49.464285714285715,
+        "net_effect": -0.0029285714285714293,
+        "faster": 0,
+        "slower": 0,
+        "pwm_start": 100,
+        "pwm_end": 100,
+        "pwm_change": 0,
+        "at_limit": 1.0
+      },
+      {
+        "run": "P01_fan_corrected_20261216_201158",
+        "participant": "P01",
+        "block": 14,
+        "cue": "RELAX",
+        "updates": 26,
+        "attention": 56.38461538461539,
+        "meditation": 54.84615384615385,
+        "net_effect": 0.11315384615384616,
+        "faster": 3,
+        "slower": 0,
+        "pwm_start": 100,
+        "pwm_end": 115,
+        "pwm_change": 15,
+        "at_limit": 0.46153846153846156
+      },
+      {
+        "run": "P01_fan_corrected_20261216_201158",
+        "participant": "P01",
+        "block": 15,
+        "cue": "RELAX",
+        "updates": 24,
+        "attention": 50.541666666666664,
+        "meditation": 59.708333333333336,
+        "net_effect": -0.541125,
+        "faster": 1,
+        "slower": 15,
+        "pwm_start": 115,
+        "pwm_end": 100,
+        "pwm_change": -15,
+        "at_limit": 0.6666666666666666
+      },
+      {
+        "run": "P01_fan_corrected_20261216_201158",
+        "participant": "P01",
+        "block": 16,
+        "cue": "FOCUS",
+        "updates": 27,
+        "attention": 44.48148148148148,
+        "meditation": 39.44444444444444,
+        "net_effect": 0.10807407407407409,
+        "faster": 3,
+        "slower": 0,
+        "pwm_start": 100,
+        "pwm_end": 115,
+        "pwm_change": 15,
+        "at_limit": 0.5925925925925926
+      }
+    ],
+    "participants": {
+      "P01": {
+        "attention": -1.8330574063548255,
+        "meditation": -12.490772467475054,
+        "net_effect": 0.38470568952359896,
+        "pwm_change": 46.375
+      }
+    },
+    "pairs": {
+      "k": 6,
+      "n": 8,
+      "p_one_sided": 0.14453125,
+      "per_participant": {
+        "P01": [
+          6,
+          8
+        ]
+      },
+      "rows": [
+        {
+          "run": "P01_fan_corrected_20261216_201158",
+          "participant": "P01",
+          "blocks": "1,2",
+          "net_focus": 0.12551724137931033,
+          "net_relax": -0.5099615384615384,
+          "focus_higher": true
+        },
+        {
+          "run": "P01_fan_corrected_20261216_201158",
+          "participant": "P01",
+          "blocks": "3,4",
+          "net_focus": 1.0,
+          "net_relax": -0.002,
+          "focus_higher": true
+        },
+        {
+          "run": "P01_fan_corrected_20261216_201158",
+          "participant": "P01",
+          "blocks": "5,6",
+          "net_focus": 0.24807142857142855,
+          "net_relax": -0.15003703703703705,
+          "focus_higher": true
+        },
+        {
+          "run": "P01_fan_corrected_20261216_201158",
+          "participant": "P01",
+          "blocks": "7,8",
+          "net_focus": -0.4647142857142858,
+          "net_relax": -1.0,
+          "focus_higher": true
+        },
+        {
+          "run": "P01_fan_corrected_20261216_201158",
+          "participant": "P01",
+          "blocks": "9,10",
+          "net_focus": -0.7699615384615384,
+          "net_relax": -0.6205517241379309,
+          "focus_higher": false
+        },
+        {
+          "run": "P01_fan_corrected_20261216_201158",
+          "participant": "P01",
+          "blocks": "11,12",
+          "net_focus": -0.35821428571428576,
+          "net_relax": -0.48128,
+          "focus_higher": true
+        },
+        {
+          "run": "P01_fan_corrected_20261216_201158",
+          "participant": "P01",
+          "blocks": "13,14",
+          "net_focus": -0.0029285714285714293,
+          "net_relax": 0.11315384615384616,
+          "focus_higher": false
+        },
+        {
+          "run": "P01_fan_corrected_20261216_201158",
+          "participant": "P01",
+          "blocks": "15,16",
+          "net_focus": 0.10807407407407409,
+          "net_relax": -0.541125,
+          "focus_higher": true
+        }
+      ]
+    },
+    "direction": {
+      "P01": {
+        "focus_mean": 23.125,
+        "relax_mean": -23.25,
+        "focus_up": 4,
+        "relax_down": 4,
+        "met": true
+      }
+    },
+    "instructed_direction": {
+      "k": 11,
+      "n": 16,
+      "p_one_sided": 0.1050567626953125
+    }
+  },
+  "tiredness": {
+    "P01_fan_corrected_20261216_201158": 1,
+    "P01_task_corrected_20261216_200344": 1
+  },
+  "latency_s": {
+    "write_after_last_blink_double": [
+      0.15060000000000429,
+      0.143100000000004,
+      0.2179999999999893,
+      0.18739999999999668,
+      0.18940000000000623,
+      0.13800000000000523,
+      0.169399999999996,
+      0.13689999999999714,
+      0.16590000000002192,
+      0.1851000000000056,
+      0.20589999999998554,
+      0.21340000000000714,
+      0.14910000000000423,
+      0.1963000000000079,
+      0.1867000000000303,
+      0.16699999999997317,
+      0.4006999999999721,
+      0.38470000000000937,
+      0.37899999999996226,
+      0.4189999999999827
+    ],
+    "write_after_blink_single": [
+      2.5123000000000033,
+      2.5087999999999937,
+      2.511899999999997,
+      2.5086000000000013,
+      2.505899999999997,
+      2.500799999999998,
+      2.5126999999999953,
+      2.51400000000001,
+      2.5157000000000096,
+      2.5120000000000005,
+      2.514399999999995,
+      2.506399999999985,
+      2.5027999999999793,
+      2.5004000000000133,
+      2.5147999999999797,
+      2.504799999999989,
+      2.501800000000003,
+      2.501199999999983,
+      2.5097999999999843,
+      2.5054000000000087,
+      2.5031000000000176
+    ],
+    "ack_after_write": [
+      0.11019999999999897,
+      0.10139999999999816,
+      0.10930000000000462,
+      0.10800000000000409,
+      0.1092000000000013,
+      0.15980000000000416,
+      0.11060000000000514,
+      0.11250000000001137,
+      0.10819999999999652,
+      0.11499999999999488,
+      0.11089999999998668,
+      0.11420000000001096,
+      0.11109999999999332,
+      0.11499999999998067,
+      0.11070000000000846,
+      0.11349999999998772,
+      0.11069999999998004,
+      0.1103999999999985,
+      0.11429999999998586,
+      0.10800000000000409,
+      0.10949999999999704,
+      0.11469999999999914,
+      0.11060000000000514,
+      0.10960000000000036,
+      0.1016999999999939,
+      0.1565000000000225,
+      0.11070000000000846,
+      0.11320000000000618,
+      0.11000000000001364,
+      0.11000000000001364,
+      0.1127999999999929,
+      0.11079999999998336,
+      0.11599999999998545,
+      0.10950000000002547,
+      0.10030000000000427,
+      0.11119999999999663,
+      0.10149999999998727,
+      0.10920000000004393,
+      0.11009999999998854,
+      0.11660000000000537,
+      0.11119999999999663
+    ],
+    "ack_after_last_blink_double": [
+      0.25200000000000244,
+      0.2511000000000081,
+      0.3777999999999935,
+      0.29990000000000805,
+      0.29760000000000275,
+      0.2530000000000001,
+      0.28360000000000696,
+      0.2518999999999778,
+      0.27940000000000964,
+      0.29939999999999145,
+      0.31389999999998963,
+      0.3281000000000063,
+      0.25079999999999814,
+      0.3095000000000141,
+      0.2995000000000232,
+      0.2829999999999586,
+      0.5009999999999764,
+      0.48619999999999663,
+      0.4882000000000062,
+      0.5355999999999881
+    ],
+    "ack_after_cue_onset": [
+      2.1996000000000038,
+      4.010300000000001,
+      3.49260000000001,
+      4.088799999999992,
+      1.892700000000005,
+      3.584000000000003,
+      1.8146000000000129,
+      1.7972999999999928,
+      1.9273000000000025,
+      4.009899999999988,
+      1.8976000000000113,
+      3.907999999999987,
+      1.7567999999999984,
+      3.845300000000009,
+      1.7516999999999996,
+      3.5596999999999923,
+      3.7305000000000064,
+      1.8497999999999877,
+      3.090599999999995,
+      3.707899999999995,
+      2.8282000000000096,
+      5.009999999999991,
+      1.7079999999999984,
+      3.988500000000016,
+      3.9716999999999985,
+      1.9741000000000213,
+      3.635400000000004,
+      4.036400000000015,
+      2.0090000000000146,
+      3.449200000000019,
+      2.087099999999964,
+      3.6538000000000466,
+      3.1925999999999704,
+      3.870999999999981,
+      2.0982999999999947,
+      2.079400000000021,
+      3.4500999999999635,
+      2.0535999999999603,
+      4.9576999999999884
+    ],
+    "write_after_cue_onset": [
+      2.0982000000000056,
+      3.9009999999999962,
+      3.384600000000006,
+      3.9795999999999907,
+      1.7329000000000008,
+      3.473399999999998,
+      1.7021000000000015,
+      1.6890999999999963,
+      1.8123000000000076,
+      3.899000000000001,
+      1.7834000000000003,
+      3.7968999999999937,
+      1.6418000000000177,
+      3.7346000000000004,
+      1.6382000000000119,
+      3.4490000000000123,
+      3.620100000000008,
+      1.7355000000000018,
+      2.982599999999991,
+      3.598399999999998,
+      2.7135000000000105,
+      4.9003999999999905,
+      1.6063000000000045,
+      3.8319999999999936,
+      3.86099999999999,
+      1.860900000000015,
+      3.5253999999999905,
+      3.926400000000001,
+      1.8962000000000216,
+      3.3384000000000356,
+      1.9710999999999785,
+      3.544300000000021,
+      3.092299999999966,
+      3.7597999999999843,
+      1.9968000000000075,
+      1.970199999999977,
+      3.339999999999975,
+      1.936999999999955,
+      4.846499999999992
+    ],
+    "single_dispatch_mainpy_after_blink": [
+      4.405299999999997,
+      3.8718000000000075,
+      2.9421999999999997,
+      2.768100000000004,
+      3.2055999999999756,
+      3.0927999999999827,
+      2.8481000000000165,
+      2.7258999999999958,
+      3.3928999999999974,
+      2.845499999999987,
+      2.627999999999986,
+      3.0480999999999767,
+      2.5994999999999777,
+      2.915900000000022,
+      3.1048000000000116,
+      2.9499000000000137,
+      3.2343999999999937,
+      3.04140000000001,
+      2.6555000000000177,
+      3.143100000000004,
+      2.72890000000001
+    ]
+  }
+}

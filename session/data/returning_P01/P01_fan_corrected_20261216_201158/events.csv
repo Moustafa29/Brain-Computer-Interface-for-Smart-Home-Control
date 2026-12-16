@@ -1,0 +1,4 @@
+event_id,t,raw_strength,smoothed_strength,rule_pass,conf_deployed,conf_corrected,gate_mode,decision,p_noblink,p_single,p_double,model_ms,legacy_p_noblink,legacy_p_single,legacy_p_double,packets_seen
+1,23.4311,66,66.00,1,0.63,0.64,corrected,pending,0.0496,0.7002,0.2501,146.2,nan,nan,nan,10
+2,26.5746,60,63.00,1,0.60,0.62,corrected,pending,0.6512,0.2965,0.0522,127.6,nan,nan,nan,16
+3,28.5467,74,66.67,1,0.64,0.64,corrected,double_second,0.1053,0.6787,0.2160,102.4,nan,nan,nan,20
