@@ -3,8 +3,12 @@
 A real-time brain-computer interface that controls doors, windows and a fan
 from single-channel EEG. A NeuroSky MindWave Mobile 2 headset streams band
 powers, eye-blink strength and attention and meditation readings to a PC, which
-sends commands over serial to an ESP32 that drives the servos and fan. Two
-CNN-BiLSTM models classify blink type and attention and relaxation level.
+sends commands over serial to an ESP32 that drives the servos and fan. Door and
+window commands come from a blink-strength threshold rule screened by a fuzzy
+confidence gate; the fan follows attention and meditation through a second fuzzy
+controller. Two CNN-BiLSTM models (blink type; attention and relaxation level)
+run alongside, are logged and are evaluated as alternatives: neither beat the
+rule, so neither drives an actuator.
 
 It is built for people with motor impairments, paralysis or neuromuscular
 conditions — control that needs no hands.
@@ -17,6 +21,25 @@ Graduation project, Faculty of Computer and Data Science, Alexandria University,
 ---
 
 ## Results
+
+### Live sessions on the hardware
+
+Cued sessions with the full system (headset, PC, ESP32, servos), scored against
+the cue shown on screen rather than the headset's own output
+(`session/`, protocol in [`session/PROTOCOL.md`](session/PROTOCOL.md), data and
+reports in [`session/data/`](session/data/)).
+
+| | result |
+| --- | --- |
+| two first-time users, final system (P02, P03) | **455 / 472 trials correct (96.4%**, 95% CI 94.3-97.7) |
+| all three users of the final system | 493 / 512 (96.3%) |
+| rest periods that triggered an action | 0 / 40 |
+| facial movements that triggered an action | 3 / 112 |
+| double blink to ESP32 acknowledgement | median about 0.2 s |
+| flame at the sensor for a whole run (P03) | all 21 commands refused, no servo moved |
+| CNN-BiLSTM retrained on cue labels, vs the rule | 87% vs 96% (not adopted) |
+
+### Offline evaluation on the recorded dataset
 
 | task                            | protocol             | accuracy        | macro F1 |
 | ------------------------------- | -------------------- | --------------- | -------- |
@@ -174,6 +197,12 @@ split.
 
 ## How it works
 
+![System architecture: brainwave path on the left, planned mobile-app path on the right](docs/system_architecture.png)
+
+*The brainwave path runs from the headset to the smart-home devices; the
+mobile-app path on the right is planned and not yet connected. The
+machine-learning outputs are logged and do not drive the actuators.*
+
 ```
 NeuroSky headset ─▶ ThinkGear Connector ─▶ Python controller ─▶ USB serial ─▶ ESP32 ─▶ servos, fan
                     (Telnet :13854)
@@ -286,6 +315,14 @@ arduino/
   final_esp32.ino                ESP32 firmware
   arduino.ino                    Arduino Uno sketch
 mobile_app/smart_home_app-main/  Flutter app
+session/
+  mindassist_session.py          cue-based session kit (detection, task, fan and safety runs)
+  analyze_session.py             scores a session against the cues
+  PROTOCOL.md                    session protocol, with every decision fixed before its data
+  data/                          the sessions reported in the paper, with their reports
+evaluation/                      offline evaluation; revision/ holds the resubmission analyses
+docs/
+  system_architecture.png        block diagram of the system
 demo/
   bci_blink_control.gif          blink control clip from the demo video
   BCI for Smart Home control Demo.mp4
